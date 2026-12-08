@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- case-tool v=19 -->
+<!-- case-tool v=20 -->
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -320,6 +320,34 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .cf-text{margin:0 0 6px}
 .cf-warn{margin:0 0 12px;font-size:14px;color:var(--amber)}
 .cf-btns{display:flex;gap:10px;justify-content:flex-start}
+/* security: locked case files, sign-out with wipe, teaching version */
+.sec-text{margin:0 0 10px;font-size:15px}
+.sec-fld{display:block;margin:8px 0;font-size:14px;color:var(--muted)}
+.sec-fld input{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;color:var(--ink);background:#fff}
+.sec-chk{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;margin:10px 0}
+.sec-chk input{width:18px;height:18px;margin-top:3px;flex:none}
+.sec-err{color:var(--danger);font-size:14px;margin:4px 0 8px}
+.sec-err:empty{display:none}
+.sec-file{font-size:14px;color:var(--muted);margin:0 0 6px;word-break:break-all}
+.out-opt{display:block;width:100%;text-align:right;border:1px solid var(--line);background:#fbfcfb;border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.out-opt:hover{border-color:var(--green);background:var(--green-soft)}
+.out-opt b{display:block;font-size:15.5px}.out-opt span{font-size:13.5px;color:var(--muted)}
+.out-opt.wipe b{color:var(--danger)}
+.out-opt.wipe:hover{border-color:var(--danger);background:#fff3f2}
+.wipe-warn{background:#fff3f2;border-right:4px solid var(--danger);color:var(--danger);border-radius:6px;padding:8px 10px;font-size:14px;margin:0 0 10px}
+.wipe-warn:empty{display:none}
+#wpGo:disabled,#lkGo:disabled,#ulGo:disabled{opacity:.5;cursor:not-allowed}
+.btn.on{background:var(--amber-soft);border-color:#c9792e;color:var(--amber)}
+.teach{background:var(--card);border:1px solid #e7c9a0;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.teach h2{margin:0 0 4px;font-size:16px;color:var(--amber)}
+.teach .t-note{font-size:13.5px;color:var(--muted);margin:0 0 6px}
+.teach .t-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 18px}
+.teach[hidden]{display:none}
+.doc .photos.main figure{cursor:default}
+.doc.teaching .photos.main img{cursor:crosshair}
+.doc .ph-w{position:relative;display:inline-block;line-height:0}
+.doc .eyebar{position:absolute;left:12%;right:12%;height:12%;transform:translateY(-50%);background:#111;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{.teach{display:none !important}}
 /* copyright line: clearly visible on every screen and in the PDF */
 .welcome .w-copy{font-size:14px;color:var(--green);margin-top:4px;letter-spacing:.01em}
 .welcome .w-copy strong,.app-footer strong,.doc .copyright strong{font-weight:800}
@@ -357,7 +385,23 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     <div class="preview-bar">
       <button class="btn" type="button" id="backToEdit">חזרה לעריכה</button>
       <button class="btn primary" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
+      <button class="btn" type="button" id="teachBtn" aria-pressed="false">הפקה ללימוד</button>
       <span class="tip">במחשב: בחלון ההדפסה בחרו "שמירה כ-PDF". באייפון: הדפסה ← כפתור השיתוף ← שמירה בקבצים.</span>
+    </div>
+    <div class="teach" id="teachBox" hidden>
+      <h2>גרסה ללימוד</h2>
+      <p class="t-note">כל התוכן הקליני נשאר: התמונות, התסמינים, המצב הרגשי, הזוגיות והמשפחה. מוסתר רק מה שמזהה את האדם. השינויים חלים רק על המסמך הזה, לא על התיק.</p>
+      <div class="t-grid">
+        <label class="sec-fld">מגורים בגרסה ללימוד<input id="tRes" placeholder="למשל: מרכז הארץ. ריק = לא יוצג"></label>
+        <label class="sec-fld">עיסוק בגרסה ללימוד<input id="tOcc" placeholder="למשל: עובדת חינוך. ריק = לא יוצג"></label>
+        <label class="sec-fld">שמות שמופיעים בטקסט, להסתרה<input id="tNames" placeholder="למשל: משה, רונית כהן (מפרידים בפסיק)"></label>
+      </div>
+      <div class="t-grid">
+        <label class="sec-chk"><input type="checkbox" id="tAge"> גיל: טווח (למשל בין 40 ל־44) במקום גיל מדויק</label>
+        <label class="sec-chk"><input type="checkbox" id="tDates"> תאריכים: "לפני כחודש" במקום תאריך</label>
+        <label class="sec-chk"><input type="checkbox" id="tNums"> מספרי טלפון, תעודות זהות ומיילים בטקסט: הסתרה</label>
+        <label class="sec-chk"><input type="checkbox" id="tEyes"> פס על העיניים בתמונות הפרטים הכלליים (לחצו על התמונה בגובה העיניים כדי להזיז את הפס)</label>
+      </div>
     </div>
     <div class="paper"><div class="doc" id="printRoot"></div></div>
   </section>
@@ -444,7 +488,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   auth = firebase.auth(); db = firebase.firestore();
   try{ auth.languageCode = "he"; }catch(e){}
   auth.onAuthStateChanged(function(user){
-    if (!user){ lsSet(""); return ui("out"); }
+    if (!user){
+      lsSet("");
+      var wiped = ""; try{ wiped = sessionStorage.getItem("case-tool-wiped") || ""; sessionStorage.removeItem("case-tool-wiped"); }catch(e){}
+      return ui("out", "", null, wiped === "blocked" ? "יצאתם מהכלי. המחיקה תושלם כשתסגרו את שאר הלשוניות של הכלי בדפדפן הזה." : wiped ? "יצאתם מהכלי, וכל התיקים נמחקו מהמכשיר הזה." : "");
+    }
     // sign-in with Google was removed: an old Google session is closed here, and the security rules refuse it anyway
     var viaPassword = (user.providerData || []).some(function(p){ return p && p.providerId === "password"; });
     user.getIdTokenResult().then(function(t){
@@ -531,6 +579,43 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
     <div class="modal-head"><h2 id="pickerTitle">בחירה</h2><button type="button" class="ic" id="pickerClose" title="סגירה" aria-label="סגירה">✕</button></div>
     <div class="sys-list" id="pickList"></div>
+  </div>
+</div>
+<div class="modal" id="lockBox" hidden>
+  <form class="modal-box" role="dialog" aria-modal="true" aria-labelledby="lkTitle" id="lockForm" novalidate>
+    <div class="modal-head"><h2 id="lkTitle">נעילת קובץ התיק בסיסמה</h2><button type="button" class="ic" data-close="lockBox" title="סגירה" aria-label="סגירה">✕</button></div>
+    <p class="sec-text">מי שיקבל את הקובץ לא יוכל לקרוא אותו בלי הסיסמה הזאת. כדי לפתוח אותו בכלי, גם במכשיר אחר, צריך להקליד אותה.</p>
+    <label class="sec-fld">סיסמה לקובץ (8 תווים לפחות)<input type="password" id="lkPass" autocomplete="new-password"></label>
+    <label class="sec-fld">שוב, לבדיקה<input type="password" id="lkPass2" autocomplete="new-password"></label>
+    <label class="sec-chk"><input type="checkbox" id="lkOk"> כתבתי את הסיסמה במקום בטוח. בלעדיה אי אפשר לפתוח את הקובץ, גם לא גולן.</label>
+    <div class="sec-err" id="lkErr" role="alert"></div>
+    <div class="cf-btns"><button type="submit" class="btn primary" id="lkGo">שמירה נעולה</button><button type="button" class="btn" data-close="lockBox">ביטול</button></div>
+  </form>
+</div>
+<div class="modal" id="unlockBox" hidden>
+  <form class="modal-box" role="dialog" aria-modal="true" aria-labelledby="ulTitle" id="unlockForm" novalidate>
+    <div class="modal-head"><h2 id="ulTitle">הקובץ נעול</h2><button type="button" class="ic" data-close="unlockBox" title="סגירה" aria-label="סגירה">✕</button></div>
+    <p class="sec-file" id="ulFile"></p>
+    <label class="sec-fld">הקלידו את הסיסמה של הקובץ<input type="password" id="ulPass" autocomplete="current-password"></label>
+    <div class="sec-err" id="ulErr" role="alert"></div>
+    <div class="cf-btns"><button type="submit" class="btn primary" id="ulGo">פתיחה</button><button type="button" class="btn" data-close="unlockBox">ביטול</button></div>
+  </form>
+</div>
+<div class="modal" id="outBox" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="outTitle">
+    <div id="outStep1">
+      <div class="modal-head"><h2 id="outTitle">יציאה מהכלי</h2><button type="button" class="ic" data-close="outBox" title="סגירה" aria-label="סגירה">✕</button></div>
+      <p class="sec-file" id="outWho"></p>
+      <button type="button" class="out-opt" id="outOnly"><b>יציאה בלבד</b><span>התיקים נשארים במכשיר הזה. מתאים לטלפון או למחשב האישי שלכם.</span></button>
+      <button type="button" class="out-opt wipe" id="outWipe"><b>יציאה ומחיקה מהמכשיר</b><span id="outWipeSub">כל התיקים יימחקו מהמכשיר הזה. מתאים למחשב משותף או במרפאה.</span></button>
+    </div>
+    <div id="outStep2" hidden>
+      <div class="modal-head"><h2 id="wpTitle" style="color:var(--danger)">למחוק את התיקים מהמכשיר?</h2></div>
+      <div class="wipe-warn" id="wpWarn"></div>
+      <label class="sec-chk"><input type="checkbox" id="wpOk"> אני מבינ/ה שהתיקים יימחקו מהמכשיר הזה ואי אפשר להחזיר אותם</label>
+      <div class="sec-err" id="wpErr" role="alert"></div>
+      <div class="cf-btns"><button type="button" class="btn" id="wpGo" disabled style="background:var(--danger);color:#fff;border-color:var(--danger)">מחיקה ויציאה</button><button type="button" class="btn" id="wpBack">חזרה</button></div>
+    </div>
   </div>
 </div>
 <div class="undo" id="undoBar" role="status" hidden><span id="undoMsg">נמחק</span><button type="button" id="undoBtn">ביטול</button></div>
@@ -1653,35 +1738,99 @@ $("#edit").addEventListener("change", async e => {
 });
 
 /* ---------- export / import ---------- */
+// a case file is locked with a password: AES-GCM 256, key from PBKDF2-SHA256 (all in the browser, nothing is sent anywhere).
+// older unlocked files (v:1) still open.
+const KDF_ITER = 310000;
+function b64(bytes){ let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(t){ const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function fileKey(pass, salt, iter){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt, iterations:iter}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function lockText(text, pass){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await fileKey(pass, salt, KDF_ITER);
+  const data = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(text)));
+  return JSON.stringify({app:"case-tool", v:2, locked:{alg:"AES-GCM-256", kdf:"PBKDF2-SHA256", iter:KDF_ITER, salt:b64(salt), iv:b64(iv)}, data:b64(data)});
+}
+async function unlockText(obj, pass){
+  const L = obj.locked, key = await fileKey(pass, unb64(L.salt), +L.iter || KDF_ITER);
+  const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(L.iv)}, key, unb64(obj.data));
+  return new TextDecoder().decode(plain);
+}
+function openModal(id, focusId){ $("#" + id).hidden = false; if (focusId) setTimeout(() => $("#" + focusId).focus(), 30); }
+function closeModal(id){ $("#" + id).hidden = true; }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-close]"); if (b) closeModal(b.dataset.close); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") ["lockBox","unlockBox","outBox"].forEach(id => { if (!$("#" + id).hidden) closeModal(id); }); });
+
 function exportCase(){
-  cur.backedUp = Date.now();
-  flush(); DB.put(cur).catch(()=>{});
-  const data = JSON.stringify({app:"case-tool", v:1, case:cur});
-  const blob = new Blob([data], {type:"application/json"});
-  const a = document.createElement("a");
-  const d = new Date(); const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  a.href = URL.createObjectURL(blob);
-  a.download = `תיק-${(caseName(cur)).replace(/[\\/:*?"<>|]/g,"-")}-${ds}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  status("קובץ התיק נשמר");
+  if (!(window.crypto && crypto.subtle)){ status("הדפדפן הזה לא יכול לנעול קבצים. נסו דפדפן מעודכן"); return; }
+  $("#lkPass").value = $("#lkPass2").value = ""; $("#lkOk").checked = false; $("#lkErr").textContent = "";
+  openModal("lockBox", "lkPass");
+}
+$("#lockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = $("#lkPass").value, p2 = $("#lkPass2").value, err = $("#lkErr");
+  if (p.length < 8) return err.textContent = "הסיסמה קצרה מדי. בחרו סיסמה של 8 תווים לפחות.";
+  if (p !== p2) return err.textContent = "שתי הסיסמאות לא זהות. הקלידו שוב.";
+  if (!$("#lkOk").checked) return err.textContent = "סמנו שכתבתם את הסיסמה במקום בטוח.";
+  if (!cur) return closeModal("lockBox");
+  const go = $("#lkGo"); go.disabled = true; err.textContent = ""; go.textContent = "נועל…";
+  try{
+    cur.backedUp = Date.now();
+    await flush(); DB.put(cur).catch(()=>{});
+    const data = await lockText(JSON.stringify({app:"case-tool", v:1, case:cur}), p);
+    const blob = new Blob([data], {type:"application/json"});
+    const a = document.createElement("a");
+    const d = new Date(); const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `תיק-${(caseName(cur)).replace(/[\\/:*?"<>|]/g,"-")}-${ds}-נעול.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    closeModal("lockBox");
+    status("קובץ התיק נשמר נעול");
+  }catch(x){ err.textContent = "הנעילה לא הצליחה. נסו שוב."; }
+  go.disabled = false; go.textContent = "שמירה נעולה";
+});
+
+let pendingLocked = null;
+async function importCaseObj(obj){
+  const c = obj && obj.case ? obj.case : obj;
+  if (!c || !c.general || !c.systems) throw new Error("not a case");
+  normalize(c);
+  const existing = await DB.get(c.id);
+  if (existing && existing.updated > c.updated){ c.id = uid(); c.copy = true; }
+  await DB.put(c);
+  openCase(c.id);
+}
+function badFile(){
+  const n = $("#storageNote"); n.classList.add("warn");
+  n.textContent = "הקובץ שנבחר אינו קובץ תיק של הכלי הזה. בחרו קובץ ‎.json‎ ששמרתם מתוך תיק.";
 }
 $("#importBtn").addEventListener("click", ()=>{ const j = $("#jsonPick"); j.value = ""; j.click(); });
 $("#jsonPick").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
-  try{
-    const obj = JSON.parse(await f.text());
-    const c = obj && obj.case ? obj.case : obj;
-    if (!c || !c.general || !c.systems) throw new Error("not a case");
-    normalize(c);
-    const existing = await DB.get(c.id);
-    if (existing && existing.updated > c.updated){ c.id = uid(); c.copy = true; }
-    await DB.put(c);
-    openCase(c.id);
-  }catch(err){
-    const n = $("#storageNote"); n.classList.add("warn");
-    n.textContent = "הקובץ שנבחר אינו קובץ תיק של הכלי הזה. בחרו קובץ ‎.json‎ ששמרתם מתוך תיק.";
+  let obj;
+  try{ obj = JSON.parse(await f.text()); }catch(err){ return badFile(); }
+  if (obj && obj.locked && obj.data){
+    pendingLocked = obj;
+    $("#ulFile").textContent = f.name; $("#ulPass").value = ""; $("#ulErr").textContent = "";
+    return openModal("unlockBox", "ulPass");
   }
+  try{ await importCaseObj(obj); }catch(err){ badFile(); }
+});
+$("#unlockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#ulErr"), go = $("#ulGo"), p = $("#ulPass").value;
+  if (!pendingLocked) return closeModal("unlockBox");
+  if (!p) return err.textContent = "הקלידו את הסיסמה.";
+  go.disabled = true; go.textContent = "פותח…"; err.textContent = "";
+  let text = null;
+  try{ text = await unlockText(pendingLocked, p); }catch(x){ err.textContent = "הסיסמה לא נכונה. נסו שוב."; }
+  go.disabled = false; go.textContent = "פתיחה";
+  if (text === null) return;
+  closeModal("unlockBox"); pendingLocked = null;
+  try{ await importCaseObj(JSON.parse(text)); }catch(x){ badFile(); }
 });
 
 /* ---------- print document ---------- */
@@ -1695,18 +1844,20 @@ function liList(items, titleAlone){
     : `<li>${esc((has(it.text) ? it.text : it.title).trim())}</li>`).join("")}</ul>`;
 }
 function photoRow(arr, cls, capKey){
-  const ps = arr.filter(p => p.src);
+  const ps = arr.map((p,i) => [p,i]).filter(([p]) => p.src);
   if (!ps.length) return "";
-  return `<div class="photos ${cls||""}">${ps.map(p => `<figure><img src="${esc(safeSrc(p.src))}" alt="">${has(p[capKey]) ? `<figcaption>${esc(p[capKey])}</figcaption>` : ""}</figure>`).join("")}</div>`;
+  // teaching version: an optional black bar over the eyes (p.eye = its height on the photo, in %)
+  const img = p => `<img src="${esc(safeSrc(p.src))}" alt="">`;
+  return `<div class="photos ${cls||""}">${ps.map(([p,i]) => `<figure data-i="${i}">${typeof p.eye === "number" ? `<span class="ph-w">${img(p)}<span class="eyebar" style="top:${p.eye}%"></span></span>` : img(p)}${has(p[capKey]) ? `<figcaption>${esc(p[capKey])}</figcaption>` : ""}</figure>`).join("")}</div>`;
 }
-function buildDoc(c){
+function buildDoc(c, o = {}){
   const g = c.general;
   // each section has a fixed letter; an empty section is not printed and no other section takes its letter
   const sec = (letter, t) => `<div class="sec">${letter}. ${esc(t)}</div>`;
   let h = "";
   // the date the document was produced, top left (בס"ד stays top right)
   const now = new Date(), made = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()}`;
-  h += `<div class="doc-top">${c.bsd ? `<div class="bsd">בס"ד</div>` : ""}<div class="made">הופק בתאריך ${made}</div></div>`;
+  h += `<div class="doc-top">${c.bsd ? `<div class="bsd">בס"ד</div>` : ""}<div class="made">${o.teach ? (o.teach.dates ? "הופק לצורכי לימוד" : `הופק לצורכי לימוד בתאריך ${made}`) : `הופק בתאריך ${made}`}</div></div>`;
   h += `<h1>הצגת מקרה</h1>`;
 
   // א
@@ -1723,7 +1874,7 @@ function buildDoc(c){
   const left = [
     row("גובה", H), row("משקל", W), row("מבנה גוף", g.build), row("גוון עור", g.skin), row("שיער", g.hair), row("עיניים", g.eyes)
   ].filter(Boolean);
-  const mp = photoRow(c.mainPhotos, "", "label");
+  const mp = photoRow(c.mainPhotos, "main", "label");
   if (right.length || left.length || mp){
     h += sec("א", "פרטים כלליים");
     if (right.length || left.length){
@@ -1788,7 +1939,7 @@ function buildDoc(c){
   if (labs.length || lp){
     h += sec("ז", "בדיקות מעבדה" + (has(c.labs.date) && !labs.some(r => has(r.date)) ? ` (${c.labs.date.trim()})` : ""));
     if (labs.some(r => parseRange(r.range))) h += `<div class="lab-legend"><span><i class="ok"></i>בטווח</span><span><i class="low"></i>נמוך</span><span><i class="high"></i>גבוה</span><span class="sep">|</span><span>הירוק = טווח הייחוס</span></div>`;
-    if (labs.length) h += `${labGroups(labs).map(([d, rows], gi, all) => `${d ? `<div class="lab-when">בדיקות מתאריך ${esc(d)}</div>` : all.length > 1 ? `<div class="lab-when">בדיקות נוספות</div>` : ""}<table class="labs${rows.some(r => parseRange(r.range)) ? "" : " norng"}"><thead><tr><th>בדיקה</th><th>תוצאה</th><th class="lrange">טווח</th><th class="viz">תצוגה</th><th class="lst">סטטוס</th></tr></thead><tbody>${rows.map(labRow).join("")}</tbody></table>`).join("")}`;
+    if (labs.length) h += `${labGroups(labs).map(([d, rows], gi, all) => `${d ? `<div class="lab-when">${o.teach && o.teach.dates ? "בדיקות" : "בדיקות מתאריך"} ${esc(d)}</div>` : all.length > 1 ? `<div class="lab-when">בדיקות נוספות</div>` : ""}<table class="labs${rows.some(r => parseRange(r.range)) ? "" : " norng"}"><thead><tr><th>בדיקה</th><th>תוצאה</th><th class="lrange">טווח</th><th class="viz">תצוגה</th><th class="lst">סטטוס</th></tr></thead><tbody>${rows.map(labRow).join("")}</tbody></table>`).join("")}`;
     h += lp;
   }
   h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
@@ -1833,15 +1984,107 @@ function labRow(r){
   return `<tr class="${st}"><td class="lname"><bdi>${esc(r.name)}</bdi></td><td class="lval num"><bdi dir="ltr">${esc(r.value)}${has(r.unit) ? ` <small>${esc(r.unit)}</small>` : ""}</bdi></td><td class="num lrange">${has(r.range) ? `<bdi dir="ltr">${esc(r.range)}</bdi>` : ""}</td><td class="viz">${viz}</td><td class="lst">${word ? `<span class="chip ${st}">${word}</span>` : ""}</td></tr>`;
 }
 
+let teachOn = false;
+function teachOpts(c){
+  const t = c.teach || (c.teach = {});
+  for (const [k, v] of Object.entries({age:true, dates:true, nums:true, eyes:false, residence:"", occupation:"", names:""})) if (t[k] === undefined) t[k] = v;
+  if (!t.eye || typeof t.eye !== "object") t.eye = {};
+  return t;
+}
+// "לפני כחודש" from a date typed as 12/11/2026, 12.11.26 or 11/2026; anything else is dropped
+function agoText(str, now){
+  const t = String(str);
+  let m = t.match(/(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/), d;
+  if (m){ let y = +m[4]; if (y < 100) y += 2000; d = new Date(y, +m[3] - 1, +m[1]); }
+  else if ((m = t.match(/(\d{1,2})[./](\d{4})(?!\d)/))) d = new Date(+m[2], +m[1] - 1, 15);
+  else return "";
+  const days = Math.round((now - d) / 864e5);
+  if (!isFinite(days) || days < 0) return "";
+  if (days < 4) return "בימים האחרונים";
+  const w = Math.round(days / 7), mo = Math.round(days / 30.4), yr = Math.round(days / 365);
+  if (mo < 1) return w <= 1 ? "לפני כשבוע" : w === 2 ? "לפני כשבועיים" : `לפני כ־${w} שבועות`;
+  if (mo < 12) return mo === 1 ? "לפני כחודש" : mo === 2 ? "לפני כחודשיים" : `לפני כ־${mo} חודשים`;
+  return yr <= 1 ? "לפני כשנה" : yr === 2 ? "לפני כשנתיים" : `לפני כ־${yr} שנים`;
+}
+// a full date (one kind of separator) or month/year; a lab range such as 12.5-15 is not a date
+const DATE_RE = /(?<![\d.\/])(?<!\d-)(?:\d{1,2}([./-])\d{1,2}\1(?:\d{4}|\d{2})|\d{1,2}[./]\d{4})(?![\d.\/-]*\d)/g;
+// numbers that are measurements, never identifiers or dates
+const TEACH_SKIP = new Set(["src","id","teach","value","unit","range","height","weight","age"]);
+// a copy of the case for teaching: only details that identify the person change; the clinical content stays whole
+function teachCase(c){
+  const t = teachOpts(c), now = new Date();
+  const x = JSON.parse(JSON.stringify(c));
+  const g = x.general;
+  g.residence = t.residence.trim(); g.occupation = t.occupation.trim();
+  if (t.age && /^\s*\d+\s*$/.test(g.age || "")){ const a = +g.age, lo = Math.floor(a / 5) * 5; g.age = `בין ${lo} ל־${lo + 4}`; }
+  const names = t.names.split(/[,،\n]/).map(n => n.trim()).filter(n => n.length >= 2)
+    .map(n => new RegExp(`(^|[^\\u05D0-\\u05EAA-Za-z])([משהוכלב]{0,2})${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\u05D0-\\u05EAA-Za-z])`, "g"));
+  const fix = v => {
+    let s = v;
+    if (t.nums){
+      s = s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[מייל הוסר]")
+           .replace(/(?:\+?972[-\s]?|\b0)(?:[23489]|[57]\d)[-\s]?\d{3}[-\s]?\d{4}\b/g, "[טלפון הוסר]")
+           .replace(/\b\d{9}\b/g, "[מספר מזהה הוסר]");
+    }
+    for (const re of names) s = s.replace(re, "$1$2[שם]");
+    // "ב-12/03/2025" becomes "לפני כשנתיים", without the leading ב-
+    if (t.dates) s = s.replace(DATE_RE, m => agoText(m, now) || "[תאריך הוסר]").replace(/(^|[\s(])[בממל][-־]?(?=לפני כ|בימים האחרונים)/g, "$1");
+    return s;
+  };
+  const walk = o => { for (const k of Object.keys(o)){ const v = o[k];
+    if (TEACH_SKIP.has(k) || ELEMENTS.some(([e]) => e === k)) continue;
+    if (typeof v === "string") o[k] = fix(v); else if (v && typeof v === "object") walk(v); } };
+  walk(x);
+  // lab dates become "לפני כחודש" (a date that cannot be read is dropped)
+  if (t.dates){
+    for (const r of x.labs.rows) if (has(r.date)) r.date = agoText(c.labs.rows[x.labs.rows.indexOf(r)].date, now) || "";
+    if (has(c.labs.date)) x.labs.date = agoText(c.labs.date, now);
+  }
+  if (t.eyes) x.mainPhotos.forEach((p, i) => { if (p.src) p.eye = typeof t.eye[i] === "number" ? t.eye[i] : 40; });
+  return x;
+}
+function renderDoc(){
+  if (!cur) return;
+  const root = $("#printRoot");
+  root.classList.toggle("teaching", teachOn && teachOpts(cur).eyes);
+  root.innerHTML = teachOn ? buildDoc(teachCase(cur), {teach: teachOpts(cur)}) : buildDoc(cur);
+}
+function syncTeach(){
+  const b = $("#teachBtn");
+  b.classList.toggle("on", teachOn); b.setAttribute("aria-pressed", teachOn ? "true" : "false");
+  b.textContent = teachOn ? "חזרה למסמך המלא" : "הפקה ללימוד";
+  $("#teachBox").hidden = !teachOn;
+  if (teachOn){
+    const t = teachOpts(cur);
+    $("#tRes").value = t.residence; $("#tOcc").value = t.occupation; $("#tNames").value = t.names;
+    $("#tAge").checked = t.age; $("#tDates").checked = t.dates; $("#tNums").checked = t.nums; $("#tEyes").checked = t.eyes;
+  }
+}
 function openPreview(){
   flush();
-  $("#printRoot").innerHTML = buildDoc(cur);
+  teachOn = false; syncTeach();
+  renderDoc();
   show("preview");
 }
+$("#teachBtn").addEventListener("click", () => { if (!cur) return; teachOn = !teachOn; syncTeach(); renderDoc(); });
+[["tRes","residence"],["tOcc","occupation"],["tNames","names"]].forEach(([id, k]) => $("#" + id).addEventListener("input", e => {
+  if (!cur) return; teachOpts(cur)[k] = e.target.value; touch(); renderDoc();
+}));
+[["tAge","age"],["tDates","dates"],["tNums","nums"],["tEyes","eyes"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
+  if (!cur) return; teachOpts(cur)[k] = e.target.checked; touch(); renderDoc();
+}));
+// teaching version with the eye bar: a tap on a photo of the general details moves the bar to that height
+$("#printRoot").addEventListener("click", e => {
+  if (!teachOn || !cur || !teachOpts(cur).eyes) return;
+  const img = e.target.closest && e.target.closest(".photos.main img"); if (!img) return;
+  const fig = img.closest("figure"), r = img.getBoundingClientRect();
+  const y = Math.round(Math.max(6, Math.min(94, (e.clientY - r.top) / r.height * 100)));
+  teachOpts(cur).eye[fig.dataset.i] = y; touch(); renderDoc();
+});
 $("#backToEdit").addEventListener("click", ()=>{ renderEdit(); show("edit"); });
 $("#doPrint").addEventListener("click", ()=>{
   const t = document.title;
-  document.title = "הצגת מקרה" + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
+  document.title = teachOn ? "הצגת מקרה - ללימוד" : "הצגת מקרה" + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
   try{ window.print(); }catch(e){ status("ההדפסה לא זמינה בדפדפן הזה"); }
   setTimeout(()=>{ document.title = t; }, 1000);
 });
@@ -1941,8 +2184,46 @@ function start(email){
   const out = $("#hdrOut"); out.hidden = false; out.title = "מחוברים בתור " + email;
   DB.init(email).then(renderHome);
 }
+// sign-out: keep the cases on this device, or delete them all from it (for a shared computer)
+const isBackedUp = c => c.backedUp && c.updated <= c.backedUp + 5000;
 $("#hdrOut").addEventListener("click", async ()=>{
   if (cur) await flush();
+  let list = []; try{ list = await DB.all(); }catch(e){}
+  $("#outWho").textContent = startedFor ? "מחוברים בתור " + startedFor : "";
+  $("#outWipeSub").textContent = (list.length === 1 ? "התיק היחיד יימחק" : list.length ? `כל ${list.length} התיקים יימחקו` : "אין תיקים שמורים, אבל אפשר לנקות") + " מהמכשיר הזה. מתאים למחשב משותף או במרפאה.";
+  const notBk = list.filter(c => !isBackedUp(c));
+  $("#wpTitle").textContent = list.length ? `למחוק ${list.length === 1 ? "תיק אחד" : list.length + " תיקים"} מהמכשיר?` : "לנקות את המכשיר?";
+  $("#wpWarn").textContent = !notBk.length ? "" : notBk.length === 1
+    ? `לתיק "${caseName(notBk[0])}" אין קובץ גיבוי עדכני. כדי לשמור אותו, חזרו, פתחו אותו ולחצו על "שמירת קובץ תיק".`
+    : `ל־${notBk.length} תיקים אין קובץ גיבוי עדכני: ${notBk.slice(0, 4).map(caseName).join("; ")}${notBk.length > 4 ? " ועוד" : ""}. כדי לשמור אותם, חזרו ושמרו קובץ לכל אחד.`;
+  $("#outStep1").hidden = false; $("#outStep2").hidden = true;
+  openModal("outBox", "outOnly");
+});
+$("#outOnly").addEventListener("click", async ()=>{
+  try{ await window.caseToolSignOut(); }catch(e){}
+  location.reload();
+});
+$("#outWipe").addEventListener("click", ()=>{
+  $("#wpOk").checked = false; $("#wpGo").disabled = true; $("#wpErr").textContent = "";
+  $("#outStep1").hidden = true; $("#outStep2").hidden = false; $("#wpOk").focus();
+});
+$("#wpBack").addEventListener("click", ()=>{ $("#outStep2").hidden = true; $("#outStep1").hidden = false; });
+$("#wpOk").addEventListener("change", e => { $("#wpGo").disabled = !e.target.checked; });
+function dropDB(name){
+  return new Promise(res => {
+    let r; try{ r = indexedDB.deleteDatabase(name); }catch(e){ return res("error"); }
+    r.onsuccess = () => res("ok"); r.onerror = () => res("error"); r.onblocked = () => res("blocked");
+  });
+}
+$("#wpGo").addEventListener("click", async ()=>{
+  const go = $("#wpGo"); go.disabled = true; go.textContent = "מוחק…";
+  clearTimeout(saveT); saveT = null; cur = null;
+  try{ if (DB.db) DB.db.close(); }catch(e){}
+  DB.ok = false; DB.mem.clear();
+  const r1 = startedFor ? await dropDB("case-tool:" + startedFor) : "ok", r2 = await dropDB("case-tool");
+  if (r1 === "error" || r2 === "error"){ $("#wpErr").textContent = "המחיקה לא הצליחה. סגרו את שאר הלשוניות של הכלי ונסו שוב."; go.textContent = "מחיקה ויציאה"; go.disabled = false; return; }
+  try{ sessionStorage.setItem("case-tool-wiped", r1 === "blocked" || r2 === "blocked" ? "blocked" : "1"); }catch(e){}
+  try{ localStorage.removeItem("case-tool-allowed"); }catch(e){}
   try{ await window.caseToolSignOut(); }catch(e){}
   location.reload();
 });
