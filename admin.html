@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ניהול משתמשים · הצגת מקרה</title>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@700&display=swap" rel="stylesheet">
+<style>
+/* User management for the case tool: the same flow and look as the herbs app admin page.
+   Only the admin's Google account can use it (enforced by firestore.rules). Patient data is never here. */
+:root{--bg:#F5F1E6;--surface:#fff;--ink:#24301F;--ink2:#4F5947;--mute:#6A6A60;--green:#2F3D2B;--on-green:#F5F1E6;--chip:#EDE6D6;--line:#E2DACA;
+--ok:#2e6b40;--okbg:#e3f0e6;--mid:#8a6410;--midbg:#fbf3dc;--bad:#a3361d;--badbg:#f6e6e1;--th:#E4E9D8;--wa:#1f8a4c;
+--sh:0 4px 14px rgba(31,42,28,.06);--serif:"Frank Ruhl Libre",Georgia,serif;--sans:Assistant,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 2px}
+h1{font:700 28px/1.15 var(--serif);color:var(--green);margin:0}
+.who{font-size:13px;color:var(--mute);text-align:left;overflow-wrap:anywhere}
+.who a{color:var(--mute)}
+.card{background:var(--surface);border-radius:16px;padding:16px;box-shadow:var(--sh);margin-top:14px}
+.card h2{font-size:17px;margin:0 0 12px;color:var(--green)}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row>div{flex:1;min-width:100px}.row>div.grow{flex:2;min-width:180px}
+.b{flex:none;font:inherit;font-size:14px;font-weight:600;border:0;border-radius:99px;padding:10px 16px;background:var(--green);color:var(--on-green);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:40px}
+.b.alt{background:var(--chip);color:var(--green)}.b.wa{background:var(--wa);color:#fff}.b.warn{background:var(--badbg);color:var(--bad)}
+.b.sm{padding:6px 13px;font-size:14px;font-weight:500;min-height:36px}.b:disabled{opacity:.45;cursor:default}
+.out{margin-top:12px;padding:12px;border-radius:12px;background:var(--th)}
+.out[hidden]{display:none}
+.out b{display:block;margin-bottom:6px}
+code{display:block;direction:ltr;text-align:left;overflow-wrap:anywhere;font-size:13px;margin-bottom:10px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 13px;font:15px var(--sans);color:var(--ink2);cursor:pointer;min-height:38px}
+.filters button.on{background:var(--green);color:var(--on-green);border-color:var(--green)}
+.filters small{opacity:.7;margin-inline-start:4px}
+.list{display:flex;flex-direction:column;gap:12px}
+.inv{border:1px solid var(--line);border-radius:16px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{font-weight:700;font-size:18px}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:14.5px;color:var(--ink2);margin:10px 0 12px}
+.meta span:nth-child(odd){color:var(--mute)}
+.ltr{direction:ltr;text-align:right}
+.acts{display:flex;flex-wrap:wrap;gap:7px}
+.st{font-size:13px;font-weight:600;border-radius:99px;padding:4px 12px;white-space:nowrap}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.wait{background:var(--midbg);color:var(--mid)}
+.st.pend,.st.lock{background:var(--badbg);color:var(--bad)}.st.exp{background:var(--chip);color:var(--mute)}
+.alert{background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+.alert .acts{margin-top:8px}
+.msg{font-size:14.5px;color:var(--mute);margin:8px 0 0}
+.err{color:var(--bad);font-weight:700}
+.center{text-align:center;padding:48px 16px}
+.center p{color:var(--ink2)}
+.toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;background:var(--green);color:var(--on-green);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+dialog{border:0;border-radius:18px;padding:18px;max-width:min(440px,92vw);background:var(--surface);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,25,18,.45)}
+dialog h3{margin:0 0 8px;font:700 20px var(--serif);color:var(--green)}
+dialog p{margin:0 0 12px;color:var(--ink2);font-size:15px}
+dialog .acts{margin-top:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font:600 15px var(--sans);color:var(--ink2);cursor:pointer}
+.chips button.on{background:var(--green);color:var(--on-green)}
+.wabox{white-space:pre-wrap;background:#dcf8c6;color:#111;border-radius:12px 12px 2px 12px;padding:10px 12px;font-size:14px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="center">טוען…</p></div>
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const CONFIG = {
+  apiKey: "AIzaSyBzk-8CZev_hpeG8WR5iTWYyk72MVm2Yps",
+  authDomain: "patient-chart-95c86.firebaseapp.com",
+  projectId: "patient-chart-95c86",
+  storageBucket: "patient-chart-95c86.firebasestorage.app",
+  messagingSenderId: "548800834777",
+  appId: "1:548800834777:web:21d9f5f6c9a9031c01a2c8"
+};
+firebase.initializeApp(CONFIG);
+const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue, TS = firebase.firestore.Timestamp;
+try { auth.languageCode = 'he'; } catch {}
+// on this computer (localhost) the page talks to the local Firebase emulators, unless the address has ?prod
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]prod\b/.test(location.search)) {
+  auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080);
+}
+
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const BASE = new URL('./', location.href).href;
+const linkFor = code => BASE + '?invite=' + encodeURIComponent(code);
+const waText = (name, code, email) => `שלום ${name}, זה הקישור האישי שלך לכלי הצגת המקרה:\n${linkFor(code)}\n\n` +
+  `הכניסה עם חשבון ה-Google שלך${email ? ` (${email})` : ''}. הגישה ננעלת למכשיר הראשון שנכנסים ממנו.\n` +
+  `באייפון: פתחו את הקישור, לחצו על כפתור השיתוף ← "הוסף למסך הבית", ומעכשיו היכנסו מהאייקון.`;
+const waFor = (name, code, email) => 'https://wa.me/?text=' + encodeURIComponent(waText(name, code, email));
+const UNIT = { d: 864e5, h: 36e5, m: 6e4 };
+const fmt = ts => { if (!ts) return '—'; const d = new Date(ts.toMillis()), p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}, ${d.getDate()}.${d.getMonth() + 1}.${String(d.getFullYear()).slice(2)}`; };
+const okEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+function newCode() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(10));
+  return [...r].map(x => abc[x % abc.length]).join('');
+}
+function status(d) {
+  if (d.pendingUid && d.pendingUid !== d.deviceUid) return ['pend', 'בקשה למכשיר חדש'];
+  if (d.locked) return ['lock', 'נעול'];
+  if (!d.expiresAt || d.expiresAt.toMillis() <= Date.now()) return ['exp', 'פג תוקף'];
+  if (!d.deviceUid) return ['wait', 'ממתין לכניסה'];
+  return ['ok', 'פעיל'];
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('הקישור הועתק ✓'); }
+  catch { ask(`<h3>העתקת קישור</h3><p>סמנו והעתיקו:</p><code>${esc(text)}</code>`, null, 'סגירה'); }
+}
+
+// window in the page, instead of the browser's prompt/confirm
+const dlg = $('#dlg'), df = $('#dform');
+function ask(html, onOk, okText = 'אישור', warn = false) {
+  df.innerHTML = html + `<div class="acts">${onOk ? `<button class="b${warn ? ' warn' : ''}" value="ok">${okText}</button><button class="b alt" value="no" formnovalidate>ביטול</button>` : `<button class="b alt" value="no">${okText}</button>`}</div>`;
+  df.onsubmit = async e => {
+    if (!onOk || e.submitter?.value !== 'ok') return;
+    e.preventDefault();
+    try { const r = await onOk(); if (r !== false) dlg.close(); }
+    catch (err) { dlg.close(); toast('הפעולה נכשלה: ' + (err.code || err.message)); }
+  };
+  dlg.showModal(); df.querySelector('input,button')?.focus();
+}
+function waDialog(name, code, email) {
+  ask(`<h3>שליחה בוואטסאפ</h3><p>בוואטסאפ ייפתח חלון שליחה עם ההודעה הזו. בוחרים את איש הקשר ושולחים.</p>
+    <div class="wabox">${esc(waText(name, code, email))}</div>
+    <div class="acts" style="margin-top:12px"><a class="b wa" href="${esc(waFor(name, code, email))}" target="_blank" rel="noopener">פתיחת וואטסאפ</a></div>`, null, 'סגירה');
+}
+
+// ---------- sign-in ----------
+function loginScreen(note = '') {
+  app.innerHTML = `<div class="center">
+    <h1>ניהול משתמשים</h1>
+    <p>הכניסה לדף הזה רק לחשבון Google של המנהל.</p>
+    ${note ? `<p class="err">${esc(note)}</p>` : ''}
+    <button class="b" id="in">כניסה עם Google</button>
+    <p><a href="./" style="color:var(--mute)">חזרה לכלי</a>${note ? ' · <a href="#" id="out" style="color:var(--mute)">יציאה מהחשבון</a>' : ''}</p>
+  </div>`;
+  $('#in').onclick = async () => {
+    try { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await auth.signInWithPopup(p); start(); }
+    catch (e) { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') loginScreen('הכניסה נכשלה: ' + e.code); }
+  };
+  $('#out') && ($('#out').onclick = async e => { e.preventDefault(); await auth.signOut(); loginScreen(); });
+}
+
+// ---------- admin screen ----------
+let invites = [], filter = 'all', unsub = null;
+const FL = [['all', 'הכל'], ['pend', 'בקשות'], ['ok', 'פעיל'], ['wait', 'ממתין'], ['lock', 'נעול'], ['exp', 'פג תוקף']];
+
+function shell(user) {
+  app.innerHTML = `
+  <header><h1>ניהול משתמשים</h1><div class="who">${esc(user.email)}<br><a href="#" id="out">יציאה</a> · <a href="./">לכלי</a></div></header>
+
+  <section class="card"><h2>משתמש חדש</h2>
+    <form id="new" class="row" autocomplete="off">
+      <div class="grow"><label for="nm">שם</label><input id="nm" required maxlength="80" placeholder="למשל: דנה כהן"></div>
+      <div class="grow"><label for="em">חשבון Google (Gmail)</label><input id="em" type="email" required dir="ltr" placeholder="dana@gmail.com"></div>
+      <div><label for="num">תוקף</label><input id="num" type="number" min="1" max="3650" value="30" required inputmode="numeric"></div>
+      <div><label for="unit">יחידה</label><select id="unit"><option value="d">ימים</option><option value="h">שעות</option><option value="m">דקות</option></select></div>
+      <button class="b" id="mk">יצירת קישור</button>
+    </form>
+    <div class="out" id="res" hidden><b id="rname"></b><code id="lnk"></code><div class="row">
+      <button class="b wa" id="wa" type="button">שליחה בוואטסאפ</button><button class="b alt" id="cp" type="button">העתקת קישור</button></div></div>
+  </section>
+
+  <section class="card"><h2>משתמשים</h2>
+    <div class="filters" id="flt"></div>
+    <div class="list" id="list"><p class="msg">טוען…</p></div>
+  </section>
+
+  <section class="card"><h2>מעבר מכשירים</h2>
+    <p class="msg">משחרר את כל הקישורים מהמכשירים שלהם, בלי לנעול ובלי לשנות תוקף. כל משתמש ייכנס שוב עם ה-Gmail שלו, והמכשיר הראשון שייכנס יקבל את הגישה (עם 30 דקות למעבר חופשי).</p>
+    <div class="row" style="margin-top:10px"><button class="b alt" id="resetall">איפוס כל המכשירים</button></div>
+  </section>
+
+  <section class="card"><h2>מה נשמר בענן ומה לא</h2>
+    <p class="msg">בענן נשמרים רק: שם, מייל, תוקף, כניסה אחרונה וסוג המכשיר. תיקי המטופלים נשארים רק במכשיר של כל משתמש.</p>
+  </section>`;
+
+  $('#out').onclick = async e => { e.preventDefault(); unsub?.(); await auth.signOut(); loginScreen(); };
+  $('#new').onsubmit = createInvite;
+  // a new user: hide the previous link, so it is not sent to the next person by mistake
+  $('#nm').oninput = () => { $('#res').hidden = true; };
+  $('#flt').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; drawList(); };
+  $('#list').onclick = onAction;
+  $('#resetall').onclick = resetAll;
+}
+
+async function createInvite(e) {
+  e.preventDefault();
+  const name = $('#nm').value.trim(), num = +$('#num').value, unit = $('#unit').value, email = $('#em').value.trim().toLowerCase();
+  if (!name || !(num > 0)) return;
+  if (!okEmail(email)) { toast('כתובת ה-Gmail לא תקינה'); $('#em').focus(); return; }
+  $('#mk').disabled = true;
+  try {
+    const code = newCode();
+    await db.collection('invites').doc(code).set({
+      name, days: unit === 'd' ? num : +(num * UNIT[unit] / UNIT.d).toFixed(4),
+      createdAt: FV.serverTimestamp(), expiresAt: TS.fromMillis(Date.now() + num * UNIT[unit]),
+      locked: false, deviceUid: null, claimedAt: null, lastSeen: null, email,
+    });
+    $('#rname').textContent = 'הקישור של ' + name;
+    $('#lnk').textContent = linkFor(code);
+    $('#wa').onclick = () => waDialog(name, code, email);
+    $('#cp').onclick = () => copy(linkFor(code));
+    $('#res').hidden = false;
+    $('#nm').value = ''; $('#em').value = '';
+  } catch (err) { toast('היצירה נכשלה: ' + (err.code || err.message)); }
+  $('#mk').disabled = false;
+}
+
+function drawList() {
+  const n = k => k === 'all' ? invites.length : invites.filter(d => status(d)[0] === k).length;
+  $('#flt').innerHTML = FL.map(([k, t]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${t}<small>${n(k)}</small></button>`).join('');
+  const rows = invites.filter(d => filter === 'all' || status(d)[0] === filter);
+  if (!rows.length) { $('#list').innerHTML = `<p class="msg">${invites.length ? 'אין משתמשים בסינון הזה.' : 'עדיין אין משתמשים.'}</p>`; return; }
+  $('#list').innerHTML = rows.map(d => {
+    const [cls, txt] = status(d);
+    return `<div class="inv" data-code="${esc(d.id)}">
+      <div class="top"><span class="name">${esc(d.name)}</span><span class="st ${cls}">${txt}</span></div>
+      ${d.pendingUid && d.pendingUid !== d.deviceUid ? `<div class="alert"><b>מכשיר חדש מבקש גישה</b> · ${esc(d.pendingInfo || '')} · ${fmt(d.pendingAt)}<br>
+        אם ${esc(d.name)} לא החליף/ה מכשיר, אולי הפרטים הועברו למישהו אחר.
+        <div class="acts"><button class="b sm" data-a="approve">אישור (המכשיר הקודם ינותק)</button><button class="b warn sm" data-a="reject">דחייה</button></div></div>` : ''}
+      ${d.wrongEmail ? `<div class="alert">ניסיון כניסה עם חשבון אחר: <span dir="ltr">${esc(d.wrongEmail)}</span> · ${fmt(d.wrongAt)}
+        <button class="b alt sm" data-a="clearwrong">הבנתי</button></div>` : ''}
+      <div class="meta"><span>Gmail</span><span class="ltr">${d.email ? esc(d.email) : '<b class="err">לא הוגדר</b>'}</span>
+        <span>תפוגה</span><span>${fmt(d.expiresAt)}</span><span>כניסה אחרונה</span><span>${fmt(d.lastSeen)}</span>
+        <span>מכשיר</span><span>${d.deviceUid ? esc(d.deviceInfo || 'מחובר') : 'עוד לא נכנס'}</span>
+        <span>קוד</span><span class="ltr">${esc(d.id)}</span></div>
+      <div class="acts">
+        ${d.locked ? '<button class="b sm" data-a="unlock">שחרור</button>' : '<button class="b warn sm" data-a="lock">נעילה</button>'}
+        <button class="b alt sm" data-a="extend">הארכה</button>
+        <button class="b alt sm" data-a="email">${d.email ? 'שינוי Gmail' : 'הגדרת Gmail'}</button>
+        <button class="b alt sm" data-a="reset"${d.deviceUid ? '' : ' disabled'}>איפוס מכשיר</button>
+        <button class="b alt sm" data-a="copy">העתקת קישור</button>
+        <button class="b wa sm" data-a="wa">וואטסאפ</button>
+        <button class="b warn sm" data-a="del">מחיקה</button>
+      </div></div>`;
+  }).join('');
+}
+
+async function onAction(e) {
+  const btn = e.target.closest('[data-a]'); if (!btn) return;
+  const code = btn.closest('[data-code]').dataset.code, d = invites.find(x => x.id === code), ref = db.collection('invites').doc(code);
+  if (!d) return;
+  try {
+    switch (btn.dataset.a) {
+      case 'lock': await ref.update({ locked: true }); toast(`${d.name}: נעול`); break;
+      case 'unlock': await ref.update({ locked: false }); toast(`${d.name}: שוחרר`); break;
+      case 'copy': return copy(linkFor(code));
+      case 'wa': return waDialog(d.name, code, d.email);
+      case 'clearwrong': await ref.update({ wrongEmail: null, wrongAt: null }); break;
+      case 'reject': await ref.update({ pendingUid: null, pendingAt: null, pendingInfo: null }); toast('הבקשה נדחתה'); break;
+      case 'approve':
+        return ask(`<h3>אישור מכשיר חדש</h3><p>לאשר את המכשיר החדש של ${esc(d.name)} (${esc(d.pendingInfo || '')})? המכשיר הקודם יאבד גישה.</p>`, async () => {
+          const b = db.batch();
+          b.update(ref, { deviceUid: d.pendingUid, deviceInfo: d.pendingInfo || null, pendingUid: null, pendingAt: null, pendingInfo: null, lastSeen: null });
+          b.set(db.collection('devices').doc(d.pendingUid), { code, at: FV.serverTimestamp() });
+          await b.commit(); toast('המכשיר החדש אושר');
+        });
+      case 'reset':
+        return ask(`<h3>איפוס מכשיר</h3><p>לאפס את ${esc(d.name)}? המכשיר הבא שייכנס עם ה-Gmail הרשום יקבל את הגישה.</p>`, async () => {
+          await ref.update({ deviceUid: null, deviceInfo: null, claimedAt: null, pendingUid: null, pendingAt: null, pendingInfo: null }); toast('המכשיר אופס');
+        });
+      case 'extend': {
+        let days = 30;
+        ask(`<h3>הארכה ל${esc(d.name)}</h3><p>ההארכה נספרת מהתפוגה הנוכחית (או מעכשיו, אם כבר פג).</p>
+          <div class="chips" id="ch">${[[7, 'שבוע'], [30, 'חודש'], [90, '3 חודשים'], [365, 'שנה']].map(([n, t]) => `<button type="button" data-d="${n}" class="${n === 30 ? 'on' : ''}">${t}</button>`).join('')}</div>`,
+          async () => {
+            const from = Math.max(Date.now(), d.expiresAt?.toMillis() || 0), exp = TS.fromMillis(from + days * UNIT.d);
+            await ref.update({ expiresAt: exp }); toast('התוקף הוארך עד ' + fmt(exp));
+          }, 'הארכה');
+        $('#ch').onclick = ev => { const c = ev.target.closest('[data-d]'); if (!c) return; days = +c.dataset.d; $('#ch').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === c)); };
+        return;
+      }
+      case 'email':
+        return ask(`<h3>חשבון ה-Gmail של ${esc(d.name)}</h3><p>רק עם החשבון הזה אפשר להיכנס בקישור.</p><input id="de" type="email" dir="ltr" required value="${esc(d.email || '')}" placeholder="name@gmail.com">`, async () => {
+          const v = $('#de').value.trim().toLowerCase();
+          if (!okEmail(v)) { $('#de').setCustomValidity('כתובת לא תקינה'); $('#de').reportValidity(); $('#de').oninput = () => $('#de').setCustomValidity(''); return false; }
+          await ref.update({ email: v }); toast('ה-Gmail עודכן');
+        });
+      case 'del':
+        // typing the name makes sure the right card is deleted (cards move after a delete)
+        return ask(`<h3>מחיקת ${esc(d.name)}</h3><p>הקישור יפסיק לעבוד, ואי אפשר לבטל. כדי לאשר, הקלידו את השם: <b>${esc(d.name)}</b></p><input id="dn" required>`, async () => {
+          if ($('#dn').value.trim() !== String(d.name).trim()) { $('#dn').setCustomValidity('השם לא תואם'); $('#dn').reportValidity(); $('#dn').oninput = () => $('#dn').setCustomValidity(''); return false; }
+          await ref.delete(); toast('נמחק');
+        }, 'מחיקה', true);
+    }
+  } catch (err) { toast('הפעולה נכשלה: ' + (err.code || err.message)); }
+}
+
+// releases every link from its device (like "reset device" on each one)
+function resetAll() {
+  const rows = invites.filter(d => d.deviceUid || d.pendingUid || d.claimedAt);
+  if (!rows.length) { toast('אין קישורים שמחוברים למכשיר.'); return; }
+  ask(`<h3>איפוס כל המכשירים</h3><p>לאפס את המכשירים של ${rows.length} משתמשים? כל אחד יצטרך להיכנס שוב עם ה-Gmail שלו.</p>`, async () => {
+    for (let i = 0; i < rows.length; i += 400) {
+      const b = db.batch();
+      rows.slice(i, i + 400).forEach(d => b.update(db.collection('invites').doc(d.id),
+        { deviceUid: null, deviceInfo: null, claimedAt: null, pendingUid: null, pendingAt: null, pendingInfo: null }));
+      await b.commit();
+    }
+    toast(`אופסו ${rows.length} משתמשים`);
+  }, 'איפוס', true);
+}
+
+// ---------- start ----------
+async function start() {
+  const user = await new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); });
+  const google = !!user && user.providerData.some(p => p.providerId === 'google.com');
+  if (!google) return loginScreen();
+  shell(user);
+  unsub = db.collection('invites').orderBy('createdAt', 'desc').onSnapshot(
+    s => { invites = s.docs.map(x => ({ id: x.id, ...x.data() })); drawList(); },
+    e => { unsub?.(); loginScreen(e.code === 'permission-denied' ? `החשבון ${user.email} אינו מורשה לנהל.` : 'שגיאה: ' + e.code); });
+  setInterval(drawList, 60e3); // "expired" updates even without data changes
+}
+start();
+}
+</script>
+</body>
+</html>

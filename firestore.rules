@@ -1,9 +1,15 @@
 rules_version = '2';
 
-// Closed system: only approved users who signed in with email + password can touch the data.
-// The list of approved users is the "allowed" collection: one document per email (in lower case),
-// for example allowed/someone@gmail.com. Only the admin edits it, from the Firebase Console
-// (the console is not limited by these rules; the app and the public API are).
+// גישה לכלי הצגת מקרה. תיקי המטופלים לא מגיעים לכאן לעולם: הם נשמרים רק בדפדפן של כל משתמש.
+// אותו מהלך כמו באפליקציית צמחי המרפא:
+// - invites/*  קישורים אישיים. מזהה המסמך הוא הקוד עצמו. האדמין מנהל. לכל קוד רשום Gmail (email).
+//              הקוד פעיל בכל רגע במכשיר אחד (משתמש אנונימי = מכשיר). כדי לתפוס קוד, המכשיר צריך
+//              הוכחה שבעל ה-Gmail הרשום התחבר בו (bindings). מעבר חינם רק ב-30 הדקות הראשונות;
+//              אחר כך מכשיר חדש רק מבקש (pending), והאדמין מאשר. ניסיון עם Gmail אחר נרשם (wrongEmail).
+// - bindings/{uid}  הוכחה: חשבון Google (עם המייל שלו) התחבר במכשיר uid.
+// - devices/{uid}  איזה קוד שייך למכשיר.
+// - gate/*  בדיקת גישה בלבד (אין בו מסמכים).
+// - allowed/*, logins/*  הכניסה הישנה עם מייל וסיסמה, נשארת למשתמשים ותיקים בתקופת המעבר.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -38,6 +44,170 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() < 200
         && request.resource.data.device is string && request.resource.data.device.size() < 50;
       allow read, update, delete: if false;
+    }
+
+    // האדמין מזוהה לפי SHA-256 של המייל, כדי שהמייל לא יופיע בקוד הציבורי
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && hashing.sha256(request.auth.token.email.lower()).toHexString().lower()
+           == '55a7954be436152dd2ac92430294cf9a59ae1388d34c58c9f60a3d457ec87ebb';
+    }
+
+    function signedIn() { return request.auth != null; }
+
+    function googleUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function bindingPath(uid) { return /databases/$(database)/documents/bindings/$(uid); }
+
+    // המכשיר הזה הוכיח שבעל ה-Gmail הרשום בקוד התחבר בו
+    function bound(inv) {
+      return exists(bindingPath(request.auth.uid))
+        && inv.get('email', '') is string
+        && inv.get('email', '') != ''
+        && get(bindingPath(request.auth.uid)).data.email == inv.get('email', '');
+    }
+
+    function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+    function devicePath(uid) { return /databases/$(database)/documents/devices/$(uid); }
+
+    // קוד תקף: שייך למכשיר הזה, לא נעול ולא פג תוקף
+    function inviteOk(inv) {
+      return inv.deviceUid == request.auth.uid
+        && inv.locked == false
+        && inv.expiresAt > request.time;
+    }
+
+    function hasAccess() {
+      return signedIn()
+        && exists(devicePath(request.auth.uid))
+        && exists(invitePath(get(devicePath(request.auth.uid)).data.code))
+        && inviteOk(get(invitePath(get(devicePath(request.auth.uid)).data.code)).data);
+    }
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ---------- בדיקת גישה ----------
+    // האפליקציה קוראת את gate/check (המסמך לא צריך להתקיים): מצליח רק לאדמין או למכשיר עם קישור תקף
+    match /gate/{id} {
+      allow get: if isAdmin() || hasAccess();
+    }
+
+    // ---------- קודי הזמנה ----------
+    // מי שמחזיק בקוד (מזהה המסמך הוא סוד של 10 תווים) רשאי לקרוא אותו, כדי לדעת את מצבו.
+    match /invites/{code} {
+      allow get: if isAdmin() || signedIn();
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin()
+        || claimFresh(code) || freeMove(code) || requestDevice() || wrongAttempt()
+        // עדכון "כניסה אחרונה" על ידי המכשיר שמחזיק בקוד
+        || (signedIn()
+            && resource.data.deviceUid == request.auth.uid
+            && onlyChanged(['lastSeen'])
+            && request.resource.data.lastSeen == request.time);
+    }
+
+    // תנאים משותפים לכל תפיסה/העברה של קוד אל המכשיר הזה
+    function takeOk(code) {
+      return signedIn()
+        && resource.data.locked == false
+        && resource.data.expiresAt > request.time
+        && request.resource.data.deviceUid == request.auth.uid
+        && request.resource.data.lastSeen == request.time
+        && bound(resource.data)
+        && getAfter(devicePath(request.auth.uid)).data.code == code;
+    }
+
+    // תיאור קצר של המכשיר (iPhone · Safari), להצגה בדף הניהול
+    function infoOk() {
+      return !('deviceInfo' in request.resource.data)
+        || request.resource.data.deviceInfo == null
+        || (request.resource.data.deviceInfo is string && request.resource.data.deviceInfo.size() <= 120);
+    }
+
+    function inFreeWindow() {
+      return resource.data.claimedAt is timestamp
+        && request.time < resource.data.claimedAt + duration.value(30, 'm');
+    }
+
+    // כניסה ראשונה (או אחרי "איפוס מכשיר"): פותחת חלון של 30 דקות למעבר חינם
+    function claimFresh(code) {
+      return resource.data.deviceUid == null
+        && takeOk(code)
+        && onlyChanged(['deviceUid', 'claimedAt', 'lastSeen', 'deviceInfo'])
+        && infoOk()
+        && request.resource.data.claimedAt == request.time;
+    }
+
+    // מעבר חינם בתוך החלון (למשל מ-Safari לאפליקציה המותקנת באייפון)
+    function freeMove(code) {
+      return resource.data.deviceUid != null
+        && resource.data.deviceUid != request.auth.uid
+        && inFreeWindow()
+        && takeOk(code)
+        && onlyChanged(['deviceUid', 'lastSeen', 'deviceInfo'])
+        && infoOk();
+    }
+
+    // מכשיר חדש אחרי החלון: רק בקשה לאישור האדמין (לא מקבל גישה)
+    function requestDevice() {
+      return signedIn()
+        && resource.data.locked == false
+        && resource.data.expiresAt > request.time
+        && resource.data.deviceUid != null
+        && resource.data.deviceUid != request.auth.uid
+        && bound(resource.data)
+        && onlyChanged(['pendingUid', 'pendingAt', 'pendingInfo'])
+        && request.resource.data.pendingUid == request.auth.uid
+        && request.resource.data.pendingAt == request.time
+        && request.resource.data.pendingInfo is string
+        && request.resource.data.pendingInfo.size() <= 120;
+    }
+
+    // מישהו התחבר עם Gmail אחר מזה שרשום בקוד: נרשם כדי שהאדמין יראה
+    function wrongAttempt() {
+      return googleUser()
+        && request.auth.token.email.lower() != resource.data.get('email', '')
+        && onlyChanged(['wrongEmail', 'wrongAt'])
+        && request.resource.data.wrongEmail == request.auth.token.email.lower()
+        && request.resource.data.wrongAt == request.time;
+    }
+
+    // ---------- הוכחת Gmail במכשיר ----------
+    // נכתב מחיבור Google (באפליקציה: מופע Firebase נפרד, בלי לשמור את חיבור ה-Google).
+    // המייל חייב להיות המייל של החשבון שמחובר באמת.
+    match /bindings/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if googleUser()
+        && request.resource.data.keys().hasOnly(['email', 'at'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- מכשיר → קוד ----------
+    match /devices/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string
+        && request.resource.data.at == request.time
+        && getAfter(invitePath(request.resource.data.code)).data.deviceUid == uid;
+      allow delete: if isAdmin();
+      // אישור מכשיר חדש ע"י האדמין
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['code', 'at']);
     }
 
     // everything else is closed
