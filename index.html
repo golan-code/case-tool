@@ -328,7 +328,40 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .cr-c{font-weight:700;margin-inline-end:2px}
 .doc .copyright{font-size:9.5pt;color:var(--green);border-top:1.5px solid var(--green);padding-top:7px;margin-top:24px}
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
-</style>
+/* ---------- editor as steps (step bar + back/next) ---------- */
+.stepper{position:sticky;top:52px;z-index:4;background:rgba(251,248,238,.96);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;margin-bottom:14px;box-shadow:0 2px 10px rgba(20,40,30,.08)}
+.st-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px 8px;font-size:14px;color:var(--muted)}
+.st-top b{color:var(--green);font-size:16px}
+.st-bar{height:4px;border-radius:2px;background:#e3e9e5;margin:0 4px 10px;overflow:hidden}
+.st-bar i{display:block;height:100%;background:var(--green);border-radius:2px;transition:width .25s ease}
+.st-list{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 4px;margin:0;list-style:none;scrollbar-width:none}
+.st-list::-webkit-scrollbar{display:none}
+.st-list li{flex:1 0 auto;scroll-snap-align:center}
+.st-btn{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;border-radius:10px;padding:6px 6px;cursor:pointer;color:var(--muted);font-size:12.5px;line-height:1.25;min-width:64px}
+.st-btn:hover{background:var(--green-soft)}
+.st-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:#fff;border:2px solid var(--line);color:var(--muted);position:relative}
+.st-btn.done .st-dot{background:var(--green-soft);border-color:#9fcdb2;color:var(--green)}
+.st-btn.done .st-dot::after{content:"✓";position:absolute;bottom:-4px;left:-4px;width:16px;height:16px;border-radius:50%;background:var(--green);color:#fff;font-size:10px;display:grid;place-items:center}
+.st-btn[aria-current="step"]{color:var(--green);font-weight:700}
+.st-btn[aria-current="step"] .st-dot{background:var(--green);border-color:var(--green);color:#fff}
+.st-name{white-space:nowrap}
+.step-nav{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+.step-nav .sp{flex:1}
+.step-nav .btn{min-height:44px;padding:10px 18px;font-size:16px}
+.step-nav .btn.primary{font-weight:700}
+.step-nav .nx-name{font-weight:400;opacity:.85;font-size:14px}
+#edit > section.card.st-hide,#edit > .card.st-hide,#edit > .bottom-bar.st-hide{display:none}
+#edit > section.card.st-in{animation:stIn .22s ease}
+@keyframes stIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.finish{text-align:center;padding:22px 16px}
+.finish h2{justify-content:center}
+.finish .sum{display:grid;gap:6px;text-align:right;margin:10px auto 4px;max-width:420px}
+.finish .sum button{display:flex;align-items:center;gap:10px;width:100%;background:#fbfcfb;border:1px solid var(--line);border-radius:9px;padding:9px 12px;cursor:pointer;font-size:15px;text-align:right}
+.finish .sum button:hover{border-color:var(--green)}
+.finish .sum .s-st{margin-inline-start:auto;font-size:13px}
+.finish .sum .ok{color:var(--green)}.finish .sum .no{color:var(--muted)}
+@media (max-width:560px){.stepper{top:48px;padding:8px 6px 6px}.st-btn{min-width:58px;font-size:12px}.st-dot{width:30px;height:30px;font-size:14px}.step-nav .nx-name{display:none}}
+@media print{.stepper,.step-nav,</style>
 </head>
 <body>
 <header class="app-header">
@@ -1949,6 +1982,88 @@ $("#hdrOut").addEventListener("click", async ()=>{
 if (window.CASE_USER) start(window.CASE_USER);
 window.addEventListener("case-user", e => start(e.detail));
 })();
+</script>
+<script>
+// editor as steps: one section at a time, a clickable step bar on top, back/next below (user request, Dec 2026)
+{
+const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיום ו-PDF"];
+const LET = ["א","ב","ג","ד","ה","ו","ז","✓"];
+const ed = document.getElementById("edit");
+let step = 0, busy = false, fromHome = true;
+const hdr = document.querySelector(".app-header");
+const setTop = () => document.documentElement.style.setProperty("--hdr", hdr.offsetHeight + "px");
+setTop(); addEventListener("resize", setTop);
+const grow = t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
+const secs = () => [...ed.querySelectorAll(":scope > section.card")];
+function filled(sec){
+  if (!sec) return false;
+  if (sec.querySelector(".ph .img img")) return true;
+  return [...sec.querySelectorAll("input[type=text],input:not([type]),textarea,select")].some(el => el.value.trim() !== "" && !el.closest("#labPasteBox") && !el.closest(".ph"));
+}
+function marks(){
+  const ss = secs();
+  ed.querySelectorAll(".st-btn").forEach((b,i) => { if (i < 7) b.classList.toggle("done", filled(ss[i])); });
+  ed.querySelectorAll(".finish .sum button").forEach((b,i) => {
+    const ok = filled(ss[i]), s = b.querySelector(".s-st");
+    s.className = "s-st " + (ok ? "ok" : "no"); s.textContent = ok ? "✓ מולא" : "עוד לא מולא";
+  });
+}
+function go(n, scroll){
+  step = Math.max(0, Math.min(STEPS.length - 1, n));
+  const ss = secs();
+  ss.forEach((s,i) => { const on = i === step; s.classList.toggle("st-hide", !on); s.classList.toggle("st-in", on); if (on) s.querySelectorAll("textarea").forEach(grow); });
+  const bsd = ed.querySelector(":scope > .card:not(section)");
+  if (bsd && !bsd.classList.contains("finish")) bsd.classList.toggle("st-hide", step !== 0);
+  ed.querySelector(".finish").classList.toggle("st-hide", step !== 7);
+  ed.querySelector(":scope > .bottom-bar").classList.toggle("st-hide", step !== 7);
+  ed.querySelector(".st-top b").textContent = `שלב ${step + 1} מתוך ${STEPS.length}`;
+  ed.querySelector(".st-top span").textContent = STEPS[step];
+  ed.querySelector(".st-bar i").style.width = ((step + 1) / STEPS.length * 100) + "%";
+  ed.querySelectorAll(".st-btn").forEach((b,i) => { if (i === step) b.setAttribute("aria-current","step"); else b.removeAttribute("aria-current"); });
+  const cb = ed.querySelector(`.st-btn[data-step="${step}"]`);
+  if (cb) cb.scrollIntoView({block:"nearest", inline:"center", behavior:"smooth"});
+  const prev = ed.querySelector("[data-st=prev]"), next = ed.querySelector("[data-st=next]");
+  prev.hidden = step === 0;
+  next.hidden = step === STEPS.length - 1;
+  next.innerHTML = step < STEPS.length - 1 ? `הבא <span class="nx-name">· ${STEPS[step+1]}</span> ←` : "";
+  prev.innerHTML = step > 0 ? `→ הקודם` : "";
+  marks();
+  if (scroll) window.scrollTo({top:0, behavior:"smooth"});
+}
+function build(){
+  if (!secs().length || ed.querySelector(".stepper")) return;
+  busy = true;
+  if (fromHome){ step = 0; fromHome = false; }
+  const top = document.createElement("div");
+  top.innerHTML = `<nav class="stepper" aria-label="שלבי המילוי" style="top:calc(var(--hdr, 52px) + 6px)">
+    <div class="st-top"><b></b><span></span></div>
+    <div class="st-bar"><i></i></div>
+    <ol class="st-list">${STEPS.map((n,i) => `<li><button type="button" class="st-btn" data-step="${i}"><span class="st-dot">${LET[i]}</span><span class="st-name">${n}</span></button></li>`).join("")}</ol>
+  </nav>`;
+  ed.prepend(...top.children);
+  const fin = document.createElement("section");
+  fin.className = "card finish";
+  fin.innerHTML = `<h2><span class="letter">✓</span>סיום</h2><p style="margin:0;color:var(--muted)">מה כבר מולא? לחיצה על שורה מחזירה לשלב שלה.</p>
+    <div class="sum">${STEPS.slice(0,7).map((n,i) => `<button type="button" data-step="${i}"><span class="letter">${LET[i]}</span>${n}<span class="s-st"></span></button>`).join("")}</div>`;
+  const bar = ed.querySelector(":scope > .bottom-bar");
+  ed.insertBefore(fin, bar);
+  const nav = document.createElement("div");
+  nav.className = "step-nav";
+  nav.innerHTML = `<button type="button" class="btn" data-st="prev"></button><span class="sp"></span><button type="button" class="btn primary" data-st="next"></button>`;
+  ed.insertBefore(nav, bar);
+  go(step, false);
+  busy = false;
+}
+new MutationObserver(() => { if (!busy) build(); }).observe(ed, {childList:true});
+// a case opened from the list starts at step 1; coming back from the preview keeps the step
+const home = document.getElementById("home");
+new MutationObserver(() => { if (home.classList.contains("on")) fromHome = true; }).observe(home, {attributes:true, attributeFilter:["class"]});
+ed.addEventListener("click", e => {
+  const s = e.target.closest("[data-step]"); if (s){ go(+s.dataset.step, true); return; }
+  const n = e.target.closest("[data-st]"); if (n) go(step + (n.dataset.st === "next" ? 1 : -1), true);
+});
+ed.addEventListener("input", marks); ed.addEventListener("change", marks);
+}
 </script>
 </body>
 </html>
