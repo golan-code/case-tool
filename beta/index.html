@@ -1880,7 +1880,7 @@ document.addEventListener("toggle", e => { if (e.target && e.target.id === "less
 function lessonBlock(c){
   const l = c.lesson;
   const goals = c.goals.filter(g => has(g.title)).map(g => g.title.trim());
-  return `<details class="sub lesson" id="lessonBox"${lessonOpen || lessonHas(l) ? " open" : ""}><summary><span class="ls-t">🌳 פענוח הסטאז׳ר/מטפל</span><span class="ls-s">שורש, גזע וענפים · פורמולה · המלצות</span></summary>
+  return `<details class="sub lesson" id="lessonBox"${lessonOpen || lessonHas(l) ? " open" : ""}><summary><span class="ls-t">🌳 פענוח לפי מודל שלוש השכבות</span><span class="ls-s">שורש, גזע וענפים · פורמולה · המלצות</span></summary>
     <div class="note" style="margin-top:8px">הפענוח שלך למקרה (אפשר למלא גם בזמן השיעור). כל שדה לא חובה: מה שנשאר ריק לא יופיע. במסמך הוא מופיע בסוף, אחרי בדיקות המעבדה.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
     ${area("lesson.oneLine", "למשל: אישה בת 42, פסוריאזיס וגלי חום, סטרס ממושך", "המקרה בשורה אחת")}
     ${lessonLayer("root", "שורש", "למה? מקור התהליך", "מערכת שליטה", "l_axis")}
@@ -2873,10 +2873,10 @@ function buildDoc(c, o = {}){
   const now = new Date(), made = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()}`;
   h += `<div class="doc-top">${c.bsd ? `<div class="bsd">בס"ד</div>` : ""}<div class="made">${o.teach ? (o.teach.dates ? "הופק לצורכי לימוד" : `הופק לצורכי לימוד בתאריך ${made}`) : `הופק בתאריך ${made}`}</div></div>`;
   const part = o.part || "all";
-  h += `<h1>${part === "lesson" ? "פענוח הסטאז׳ר/מטפל" : "הצגת מקרה"}</h1>`;
+  h += `<h1>${part === "lesson" ? "פענוח לפי מודל שלוש השכבות" : "הצגת מקרה"}</h1>`;
   if (part === "lesson"){
     const ls = lessonDoc(c, true);
-    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא פענוח הסטאז׳ר/מטפל (בשלב א, בתחתית).</p>`;
+    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא פענוח לפי מודל שלוש השכבות (בשלב א, בתחתית).</p>`;
     h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
     return h;
   }
@@ -2969,7 +2969,7 @@ function buildDoc(c, o = {}){
   }
 
   // ח
-  if (part === "all"){ const ls = lessonDoc(c, false); if (ls) h += sec("ח", "פענוח הסטאז׳ר/מטפל") + `<div class="lesson-doc">${ls}</div>`; }
+  if (part === "all"){ const ls = lessonDoc(c, false); if (ls) h += sec("ח", "פענוח לפי מודל שלוש השכבות") + `<div class="lesson-doc">${ls}</div>`; }
   h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
   return h;
 }
@@ -3117,7 +3117,7 @@ $("#printRoot").addEventListener("click", e => {
 $("#backToEdit").addEventListener("click", ()=>{ renderEdit(); show("edit"); });
 $("#doPrint").addEventListener("click", ()=>{
   const t = document.title;
-  const base = $("#docPart").value === "lesson" ? "פענוח הסטאז׳ר/מטפל" : "הצגת מקרה";
+  const base = $("#docPart").value === "lesson" ? "פענוח לפי מודל שלוש השכבות" : "הצגת מקרה";
   document.title = teachOn ? base + " - ללימוד" : base + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
   try{ window.print(); }catch(e){ status("ההדפסה לא זמינה בדפדפן הזה"); }
   setTimeout(()=>{ document.title = t; }, 1000);
