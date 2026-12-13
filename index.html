@@ -964,8 +964,8 @@ const LIFE = [
   {key:"urine",     title:"שתן",            fields:[["freq","תדירות ביום"],["night","קימה בלילה לשתן"],["color","צבע וריח"],["notes","צריבה, דחיפות או הערות"]]},
   {key:"stool",     title:"צואה",           fields:[["freq","תדירות"],["bristol","צורה (סולם בריסטול 1-7)",null,"bristol"],["color","צבע"],["notes","גזים, כאב, ריר או דם"]]},
   {key:"relations", title:"יחסים אישיים",   fields:[["partner","בן/בת זוג"],["kids","ילדים"],["parents","הורים"]]},
-  // emotions and spirit in words (user feedback, Dec 2026)
-  {key:"spirit",    title:"רגשות ורוח",     fields:[["mood","רגשות ומצב רוח"],["stress","לחצים, פחדים ודאגות"],["soul","רוח, אמונה ומשמעות"],["notes","עוד במילים חופשיות"]]}
+  // emotions and soul in words (user feedback, Dec 2026)
+  {key:"spirit",    title:"רגש/נפש",     fields:[["mood","רגשות ומצב רוח"],["stress","לחצים, פחדים ודאגות"],["soul","רוח, אמונה ומשמעות"],["notes","עוד במילים חופשיות"]]}
 ];
 // the four elements as percentages of the whole (meant to total 100%)
 const ELEMENTS = [["p_fire","אש","#c0532b"],["p_earth","עפר","#8a6538"],["p_air","רוח","#c49a1c"],["p_water","מים","#2f6c9e"]];
@@ -2117,14 +2117,13 @@ function buildDoc(c, o = {}){
     row("גובה", H), row("משקל", W), row("מבנה גוף", g.build), row("גוון עור", g.skin), row("שיער", g.hair), row("עיניים", g.eyes)
   ].filter(Boolean);
   const mp = photoRow(c.mainPhotos, "main", "label");
-  if (right.length || left.length || mp || has(c.story)){
+  if (right.length || left.length || mp){
     h += sec("א", "פרטים כלליים");
     if (right.length || left.length){
       const n = Math.max(right.length, left.length); let rows = "";
       for (let i=0;i<n;i++) rows += (right[i]||"<div></div>") + (left[i]||"<div></div>");
       h += `<div class="gen">${rows}</div>`;
     }
-    if (has(c.story)) h += `<h3>תיאור המטופל</h3><div class="para">${esc(c.story.trim())}</div>`;
     h += mp;
   }
 
@@ -2173,6 +2172,9 @@ function buildDoc(c, o = {}){
     h += sec("ו", "יסודות");
     h += `<div class="elems-pr">${elBar(c.general)}<div class="el-legend">${els.map(([k,name,col]) => `<span><i style="background:${col}"></i>${name} ${pct(c.general[k])}%</span>`).join("")}</div></div>`;
   }
+
+  // the free description is filled in step א but printed last, right before the lab tests (user request); no letter of its own
+  if (has(c.story)) h += `<div class="sec">תיאור המטופל במילים חופשיות</div><div class="para">${esc(c.story.trim())}</div>`;
 
   // ז
   // rows without a date print last (same order as in the editor)
