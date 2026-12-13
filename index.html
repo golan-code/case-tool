@@ -2003,6 +2003,9 @@ const STD_RANGES = [
   [["crp","creactiveprotein"], /mg\/l/, "0-5"],
   [["ft4","freet4","t4free"], /pmol\/l/, "12-22"],
   [["neut%","neutrophils%","neutrophils"], /%/, "40-75"],
+  [["mono%","monocytes%","monocytes"], /%/, "2-10"],
+  [["eos%","eosinophils%","eosinophils"], /%/, "0-6"],
+  [["baso%","basophils%","basophils"], /%/, "0-2"],
   [["lym%","lymph%","lymphocytes%","lymphocytes"], /%/, "20-45"],
   // protein electrophoresis (Clalit online printouts draw these ranges as pictures)
   [["albumin%","albuminelectrophoresis"], /%/, "55.8-66.1"],
@@ -2185,12 +2188,41 @@ function getOcrWorker(){
 // Hebrew is added only when the English pass finds no table (a report with Hebrew test names).
 async function ocrPass(cv, langs){
   const w = await getOcrWorker();
-  if (w.langs !== langs){ await w.reinitialize(langs, 1); await w.setParameters({preserve_interword_spaces: "1"}); w.langs = langs; }
+  if (w.langs !== langs){ await w.reinitialize(langs, 1); w.langs = langs; }
+  // "sparse text": every word is found on its own and the table rows are put together here.
+  // Reading the page as lines lost whole rows of Clalit screenshots (user's report, Dec 2026).
+  await w.setParameters({preserve_interword_spaces: "1", tessedit_pageseg_mode: "11"});
   const {data} = await w.recognize(cv, {}, {text: true, blocks: true});
-  const rows = ocrRows(data);
-  const found = cleanLabs(rows.map(c => labFromCells(c.map(ocrCell))).filter(Boolean)).map(fixOcrRow).filter(Boolean);
+  const rows = ocrRows(data).map(c => c.map(ocrCell).flatMap(splitValUnit));
+  const found = cleanLabs(rows.map(c => { const r = ocrLab(c); if (r) r.cells = c.length; return r; }).filter(Boolean)).map(fixOcrRow).filter(Boolean).map(r => { delete r.cells; return r; });
   addNoteRanges(found, rows);
   return {rows, found};
+}
+// a result written as a word (urine strips: NEG, NORMAL, TRACE, ++)
+const TEXT_VAL = /^\.?(neg(ative)?|pos(itive)?|normal|trace|nil|absent|present|not\s+detected|detected|\+{1,4})\.?$/i;
+// "0 RBC/microl.": a number with a unit the list does not know
+const splitValUnit = c => { const m = c.match(/^([<>]?\d+(?:\.\d+)?)\s+([A-Za-zµ]+\/[A-Za-z.]+)$/); return m ? [m[1], m[2]] : [c]; };
+function ocrLab(cells){
+  let r = labFromCells(cells);
+  if (!r){
+    const i = cells.findIndex(c => TEXT_VAL.test(c.trim()));
+    const name = cells.slice(0, Math.max(0, i)).find(c => /[A-Za-z\u05d0-\u05ea]{2}/.test(c) && !TEXT_VAL.test(c));
+    if (i < 0 || !name) return null;
+    return {name, value: cells[i].replace(/^\.|\.$/g, "").toUpperCase(), unit: "", range: ""};
+  }
+  // Clalit draws the range as a bar with its two ends printed beside it: the two plain numbers after the result
+  if (!has(r.range)){
+    const vi = cells.findIndex(c => c.includes(r.value));
+    const nums = cells.slice(vi + 1).filter(c => /^\d+(?:\.\d+)?$/.test(c.trim())).map(Number);
+    if (nums.length >= 2){
+      const lo = Math.min(nums[0], nums[nums.length - 1]), hi = Math.max(nums[0], nums[nums.length - 1]);
+      if (hi > lo) r.range = `${lo}-${hi}`;
+      // a range that does not even touch the usual one was misread (a lost decimal point): leave it to the usual range
+      const st = parseRange(stdRange(r, cur.general && cur.general.sex));
+      if (st && st.lo !== null && st.hi !== null && (hi < st.lo || lo > st.hi)) r.range = "";
+    }
+  }
+  return r;
 }
 // common test names, to set right a name read with one wrong letter ("WCHC", "pT")
 const LAB_NAMES = ["WBC","RBC","HB","HGB","HCT","MCV","MCH","MCHC","RDW","PLT","MPV","NEUT","LYMPH","MONO","EOS","BASO","LUC",
@@ -2204,7 +2236,9 @@ function editDist(a, b){
   return d[a.length][b.length];
 }
 // a unit read glued to its number, or with "µ" as "p" ("279K/pl", "91.2fL", "4.10M/pl"): split and set right
-const ocrCell = c => c.replace(/^(\d+(?:\.\d+)?)9\/[dl4][lI14]*$/, "$1 g/dl").replace(/([KkMm])\/[pu]?[lI1|]\b/g, "$1/µl").replace(/\bg\/d[lI1]?(?![a-z])/g, "g/dl")
+const ocrCell = c => c.replace(/(^|\d|\s)([KM])\s?(?:\/\s?[piuµy]?|[iy]|\/)[lI1|]\.?(?=\s|$)/g, "$1$2/µl").replace(/^([KM])[\/iy]{0,2}[piuµy][lI1|]\.?$/, "$1/µl")
+  // a decimal point read as a space or a slash in a short number ("11 8", "54/7")
+  .replace(/^(\d{1,3})[ \/](\d{1,2})$/, "$1.$2").replace(/\bpg\/d[lL]\b/g, "µg/dL").replace(/\bg\/d[lIL1]{1,2}\b/g, "g/dl").replace(/^(\d+(?:\.\d+)?)9\/[dl4][lI14]*$/, "$1 g/dl").replace(/([KkMm])\/[pu]?[lI1|]\b/g, "$1/µl").replace(/\bg\/d[lI1]?(?![a-z])/g, "g/dl")
   .replace(/^(\d+(?:\.\d+)?)\s*(f[lL.]?|pg|%)$/, (m, n, u) => n + " " + (u[0] === "f" ? "fL" : u))
   .replace(/^(\d+(?:\.\d+)?)\s*([KkMm]\/µl)$/, "$1 $2");
 function fixOcrRow(r){
@@ -2212,13 +2246,20 @@ function fixOcrRow(r){
   if (/^[A-Za-z0-9]{1,12}$/.test(name)){
     const up = name.toUpperCase();
     if (!LAB_NAMES.includes(up)){
-      const near = LAB_NAMES.filter(n => editDist(up, n) <= (n.length <= 3 ? 1 : 2) && Math.abs(n.length - up.length) <= 1);
-      if (near.length === 1) name = near[0];
+      // the closest common name, when only one is that close ("ROW" is RDW, not IRON)
+      const near = LAB_NAMES.map(n => [n, editDist(up, n)]).filter(([n, d]) => d <= (n.length <= 3 ? 1 : 2) && Math.abs(n.length - up.length) <= 1);
+      const best = Math.min(...near.map(x => x[1])), top = near.filter(x => x[1] === best);
+      if (top.length === 1) name = top[0][0];
     }
   }
   // a short name that cannot be read, beside a result in fL: the platelet volume (about 10) or the red cell volume (about 90)
   const unit0 = String(r.unit || "");
   if (!LAB_NAMES.includes(name.toUpperCase()) && /^[A-Za-z]{2,5}$/.test(name) && /^f[lL]$/.test(unit0)){ const v = labNum(r.value); if (v < 25) name = "MPV"; else if (v > 50) name = "MCV"; }
+  // a line of a Hebrew header read as English: many cells, no unit, no range, a name that is no test
+  if (r.cells > 5 && !has(r.unit) && !has(r.range) && !LAB_NAMES.includes(name.toUpperCase())) return null;
+  // words from a Hebrew header read as English ("ouayp'd", "ow"): not a test
+  if (/['’,;]/.test(name) && !has(r.unit)) return null;
+  if (/^[a-z]{1,3}$/.test(name) && !LAB_NAMES.includes(name.toUpperCase())) return null;
   // a name with fewer than two letters is not a test name
   if ((name.match(/[A-Za-z\u05d0-\u05ea]/g) || []).length < 2) return null;
   // "µ" read as "p" or "u" ("M/pl", "K/ul"), "dl" read as "d"
@@ -2236,6 +2277,9 @@ async function ocrCanvas(src){
   const n = a.length / 4; let lo = 0, hi = 255, c = 0;
   while (lo < 255 && (c += hist[lo]) < n * 0.01) lo++;
   c = 0; while (hi > 0 && (c += hist[hi]) < n * 0.01) hi--;
+  // a screenshot (mostly white paper): pale grey print, such as Clalit's range numbers, is made dark enough to read
+  let mid = 0; for (c = 0; mid < 255 && (c += hist[mid]) < n * 0.5; mid++);
+  if (mid >= 235 && hi - lo > 60) lo = Math.max(lo, 150);
   const sc = hi > lo ? 255 / (hi - lo) : 1;
   for (let i = 0; i < a.length; i += 4){ const g = Math.max(0, Math.min(255, (a[i] - lo) * sc)); a[i] = a[i+1] = a[i+2] = g; }
   ctx.putImageData(d, 0, 0);
@@ -2246,12 +2290,13 @@ function ocrRows(data){
   const lines = [];
   for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []){
     const ws = (l.words || []).map(w => ({s: w.text.replace(BIDI_RE, "").trim(), x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1})).filter(w => w.s && !/^[|\[\]{}_—–-]+$/.test(w.s));
-    if (ws.length) lines.push({y0: l.bbox.y0, y1: l.bbox.y1, ws});
+    if (ws.length) lines.push({y0: Math.min(...ws.map(w => w.y0)), y1: Math.max(...ws.map(w => w.y1)), ws});
   }
   lines.sort((a, b) => a.y0 - b.y0);
   const rows = [];
   for (const l of lines){
-    const r = rows.find(r => Math.min(r.y1, l.y1) - Math.max(r.y0, l.y0) > 0.5 * Math.min(r.y1 - r.y0, l.y1 - l.y0));
+    // words read one by one: those that share at least a third of their height sit on one table row
+    const r = rows.find(r => Math.min(r.y1, l.y1) - Math.max(r.y0, l.y0) > 0.33 * Math.min(r.y1 - r.y0, l.y1 - l.y0));
     if (r){ r.ws.push(...l.ws); r.y0 = Math.min(r.y0, l.y0); r.y1 = Math.max(r.y1, l.y1); } else rows.push({...l, ws: [...l.ws]});
   }
   return rows.map(r => {
@@ -2259,6 +2304,13 @@ function ocrRows(data){
     const ws = r.ws.sort((a, b) => b.x1 - a.x1), groups = [];   // right to left, the way the table is read
     for (const w of ws){ const g = groups[groups.length - 1];
       if (g && g[g.length - 1].x0 - w.x1 < h * 1.1) g.push(w); else groups.push([w]); }
+    // a Latin name split at a wide space ("GLUCOSE -   U STRIP"): one cell again
+    for (let i = groups.length - 1; i > 0; i--){
+      const a = groups[i - 1], b = groups[i], ta = a.map(w => w.s).join(" "), tb = b.map(w => w.s).join(" ");
+      if (/^[A-Za-z][A-Za-z ()\-.]*$/.test(ta) && /^[A-Za-z(][A-Za-z ()\-.]*$/.test(tb) && !TEXT_VAL.test(ta) && !TEXT_VAL.test(tb) && a[a.length - 1].x0 - b[0].x1 < h * 4){
+        groups.splice(i - 1, 2, [...a, ...b]);
+      }
+    }
     // inside one cell, English words read left to right
     return groups.map(g => (/[\u05d0-\u05ea]/.test(g.map(w => w.s).join("")) ? g : [...g].reverse()).map(w => w.s).join(" "))
       .map(c => fixHebrew(c.replace(/(\d),(\d)/g, "$1.$2")))
