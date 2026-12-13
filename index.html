@@ -512,6 +512,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     appId: "1:548800834777:web:21d9f5f6c9a9031c01a2c8"
   };
   var CONTACT_WA = "972523321490";   // Golan's WhatsApp, for the "blocked" screens
+  var ADMIN_HASH = "55a7954be436152dd2ac92430294cf9a59ae1388d34c58c9f60a3d457ec87ebb";   // SHA-256 of the admin email, as in firestore.rules
   var FREE_MS = 30 * 60e3;           // free device move window, same as in the rules
   var $ = function(id){ return document.getElementById(id); };
   var w = $("welcome"), go = $("wGo"), who = $("wWho"), err = $("wErr"), info = $("wInfo"), msg = $("wMsg"),
@@ -529,6 +530,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     w.hidden = true; document.body.style.overflow = ""; window.scrollTo(0,0);
     window.CASE_USER = email; window.CASE_ADMIN = !!isAdmin;
     var a = $("hdrAdmin"); if (a) a.hidden = !isAdmin;
+    // the admin's email, also when signed in with the old password login: show the button to the admin page
+    // (the admin page itself asks for the Google sign-in, and the security rules check it)
+    if (!isAdmin && a && window.crypto && crypto.subtle && window.TextEncoder){
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(email).toLowerCase())).then(function(h){
+        var hex = Array.prototype.map.call(new Uint8Array(h), function(x){ return ("0" + x.toString(16)).slice(-2); }).join("");
+        if (hex === ADMIN_HASH) a.hidden = false;
+      }).catch(function(){});
+    }
     try{ window.dispatchEvent(new CustomEvent("case-user", {detail: email})); }catch(e){}
   }
 
