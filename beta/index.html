@@ -3,7 +3,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f5a3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="הצגת מקרה">
@@ -264,6 +264,8 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .doc .photos.labpages figure{margin:8px 0 12px}
 .doc .photos.labpages figure img{width:100%;height:auto;max-width:100%;max-height:240mm;object-fit:contain;border-radius:4px}
 .ocr-btn{margin-top:6px;width:100%}
+.ph-show{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:6px}
+.ph:has(.ph-show input:not(:checked)) .img img{opacity:.4}
 .modal-box.ocr-box{max-width:760px}
 .ocr-img{position:sticky;top:-14px;z-index:2;background:var(--card);margin:0 -16px 8px;padding:6px 16px;max-height:40vh;overflow:auto;border-bottom:1px solid var(--line)}
 .ocr-img img{width:100%;height:auto;display:block}
@@ -1468,7 +1470,7 @@ function itemsBlock(path, titlePh, textPh){
 }
 function photosBlock(path, capPh, noAdd){
   const arr = getPath(cur, path);
-  return `<div class="pgrid">${arr.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`${path}.${i}`,"set","החלפת תמונה")}</label><input type="text" data-path="${path}.${i}.caption" value="${esc(p.caption||"")}" placeholder="${esc(capPh)}" aria-label="כיתוב לתמונה">${noAdd && p.src ? `<button type="button" class="btn small ocr-btn" data-act="lab-ocr" data-i="${i}">🔢 המר לטבלה</button>` : ""}${tools(`${path}.${i}`,{move:false})}</div>`).join("")}</div>
+  return `<div class="pgrid">${arr.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`${path}.${i}`,"set","החלפת תמונה")}</label><input type="text" data-path="${path}.${i}.caption" value="${esc(p.caption||"")}" placeholder="${esc(capPh)}" aria-label="כיתוב לתמונה">${noAdd && p.src ? `<button type="button" class="btn small ocr-btn" data-act="lab-ocr" data-i="${i}">🔢 המר לטבלה</button><label class="chk ph-show"><input type="checkbox" data-labshow="${i}" ${p.hide ? "" : "checked"}> להציג במסמך</label>` : ""}${tools(`${path}.${i}`,{move:false})}</div>`).join("")}</div>
     ${noAdd ? "" : `<div class="adders"><label class="btn small filebtn">+ הוספת תמונות${fileIn(path,"push","הוספת תמונות")}</label></div>`}`;
 }
 
@@ -1571,7 +1573,7 @@ function renderEdit(){
   $("#edit").querySelectorAll("textarea").forEach(grow);
   window.scrollTo(0, y);
 }
-function grow(t){ const y = window.scrollY; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; if (window.scrollY !== y) window.scrollTo(0, y); }
+function grow(t){ t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
 
 /* ---------- editor events ---------- */
 $("#edit").addEventListener("input", e => {
@@ -2196,7 +2198,9 @@ function fillStdRanges(rows, sex){
 function findDate(text){
   const n = {};
   for (const m of String(text).matchAll(/\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{4}|\d{2})\b/g)){
-    const d = `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3].length === 2 ? "20" + m[3] : m[3]}`;
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    if (+m[1] < 1 || +m[1] > 31 || +m[2] < 1 || +m[2] > 12 || y < 1950 || y > new Date().getFullYear() + 1) continue;   // not a date (e.g. a misread unit)
+    const d = `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${y}`;
     n[d] = (n[d] || 0) + 1;
   }
   return Object.keys(n).sort((a,b) => n[b] - n[a])[0] || "";
@@ -2337,12 +2341,56 @@ function loadOcr(){
   return ocrLib;
 }
 function getOcrWorker(){
-  if (!ocrWorker) ocrWorker = loadOcr().then(T => T.createWorker(["heb","eng"], 1, {
+  if (!ocrWorker) ocrWorker = loadOcr().then(T => T.createWorker("eng", 1, {
       workerPath: OCR_BASE + "worker.min.js", corePath: OCR_BASE + "core/", langPath: OCR_BASE + "lang/", gzip: false,
       logger: m => ocrProgress && ocrProgress(m)}))
-    .then(async w => { await w.setParameters({preserve_interword_spaces: "1"}); return w; })
+    .then(async w => { await w.setParameters({preserve_interword_spaces: "1"}); w.langs = "eng"; return w; })
     .catch(e => { ocrWorker = null; throw e; });
   return ocrWorker;
+}
+// English only first: with Hebrew on, English test names on a small screenshot came out as Hebrew words (user report, Dec 2026).
+// Hebrew is added only when the English pass finds no table (a report with Hebrew test names).
+async function ocrPass(cv, langs){
+  const w = await getOcrWorker();
+  if (w.langs !== langs){ await w.reinitialize(langs, 1); await w.setParameters({preserve_interword_spaces: "1"}); w.langs = langs; }
+  const {data} = await w.recognize(cv, {}, {text: true, blocks: true});
+  const rows = ocrRows(data);
+  const found = cleanLabs(rows.map(c => labFromCells(c.map(ocrCell))).filter(Boolean)).map(fixOcrRow).filter(Boolean);
+  addNoteRanges(found, rows);
+  return {rows, found};
+}
+// common test names, to set right a name read with one wrong letter ("WCHC", "pT")
+const LAB_NAMES = ["WBC","RBC","HB","HGB","HCT","MCV","MCH","MCHC","RDW","PLT","MPV","NEUT","LYMPH","MONO","EOS","BASO","LUC",
+  "GLUCOSE","CREATININE","UREA","BUN","SODIUM","POTASSIUM","CALCIUM","ALT","AST","GGT","ALP","LDH","CPK","TSH","FT4","FT3","FERRITIN","IRON",
+  "TRANSFERRIN","B12","FOLATE","CHOLESTEROL","HDL","LDL","TRIGLYCERIDES","CRP","ALBUMIN","BILIRUBIN","HBA1C","ESR","PSA","INSULIN"];
+function editDist(a, b){
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// a unit read glued to its number, or with "µ" as "p" ("279K/pl", "91.2fL", "4.10M/pl"): split and set right
+const ocrCell = c => c.replace(/^(\d+(?:\.\d+)?)9\/[dl4][lI14]*$/, "$1 g/dl").replace(/([KkMm])\/[pu]?[lI1|]\b/g, "$1/µl").replace(/\bg\/d[lI1]?(?![a-z])/g, "g/dl")
+  .replace(/^(\d+(?:\.\d+)?)\s*(f[lL.]?|pg|%)$/, (m, n, u) => n + " " + (u[0] === "f" ? "fL" : u))
+  .replace(/^(\d+(?:\.\d+)?)\s*([KkMm]\/µl)$/, "$1 $2");
+function fixOcrRow(r){
+  let name = r.name.replace(/^[^A-Za-z\u05d0-\u05ea(]+|[^A-Za-z0-9\u05d0-\u05ea%#)]+$/g, "");
+  if (/^[A-Za-z0-9]{1,12}$/.test(name)){
+    const up = name.toUpperCase();
+    if (!LAB_NAMES.includes(up)){
+      const near = LAB_NAMES.filter(n => editDist(up, n) <= (n.length <= 3 ? 1 : 2) && Math.abs(n.length - up.length) <= 1);
+      if (near.length === 1) name = near[0];
+    }
+  }
+  // a short name that cannot be read, beside a result in fL: the platelet volume (about 10) or the red cell volume (about 90)
+  const unit0 = String(r.unit || "");
+  if (!LAB_NAMES.includes(name.toUpperCase()) && /^[A-Za-z]{2,5}$/.test(name) && /^f[lL]$/.test(unit0)){ const v = labNum(r.value); if (v < 25) name = "MPV"; else if (v > 50) name = "MCV"; }
+  // a name with fewer than two letters is not a test name
+  if ((name.match(/[A-Za-z\u05d0-\u05ea]/g) || []).length < 2) return null;
+  // "µ" read as "p" or "u" ("M/pl", "K/ul"), "dl" read as "d"
+  const unit = String(r.unit || "").replace(/^([KkMm])\/[pu][lI1]$/, "$1/µl").replace(/^([gm]g?)\/d$/i, "$1/dl");
+  return Object.assign({}, r, {name, unit});
 }
 // a phone photo read better when it is big, grey and with full contrast
 async function ocrCanvas(src){
@@ -2380,7 +2428,14 @@ function ocrRows(data){
       if (g && g[g.length - 1].x0 - w.x1 < h * 1.1) g.push(w); else groups.push([w]); }
     // inside one cell, English words read left to right
     return groups.map(g => (/[\u05d0-\u05ea]/.test(g.map(w => w.s).join("")) ? g : [...g].reverse()).map(w => w.s).join(" "))
-      .map(c => fixHebrew(c.replace(/(\d),(\d)/g, "$1.$2")));
+      .map(c => fixHebrew(c.replace(/(\d),(\d)/g, "$1.$2")))
+      // a name glued to its result in one cell ("279 K/pl PLT"): two cells
+      .flatMap(c => { const m = c.match(/^(\d\S*(?:\s+\S+)?)\s+([A-Za-z]{2,}[A-Za-z0-9 ()\-]*)$/) || c.match(/^([A-Za-z]{2,}[A-Za-z0-9 ()\-]*?)\s+(\d\S*(?:\s+\S+)?)$/);
+        if (!m) return [c];
+        const unitish = x => UNIT_RE.test(x.replace(/\s/g, "").toLowerCase()) || /^[KkMm]\/[pu]?[lI1]$|^f[lL.]?$|^pg$/.test(x.trim());
+        if (unitish(m[2]) || unitish(m[1])) return [c];
+        // the name keeps its place in the row: right of the number in "279 K/pl PLT", so it is read first
+        return /^\d/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; });
   });
 }
 async function labOcr(i){
@@ -2391,11 +2446,13 @@ async function labOcr(i){
   ocrProgress = p => { if (p.status === "recognizing text") say(`קורא את הצילום… ${Math.round(p.progress * 100)}%`);
     else if (/load|initializ/i.test(p.status)) say("מכין את הקריאה… בפעם הראשונה במכשיר הזה זה לוקח קצת יותר (הורדה חד־פעמית של כ־9MB)."); };
   try{
-    const w = await getOcrWorker();
-    const {data} = await w.recognize(await ocrCanvas(ph.src), {}, {text: true, blocks: true});
-    const cellsRows = ocrRows(data), text = cellsRows.map(r => r.join(" ")).join("\n");
-    const found = cleanLabs(cellsRows.map(c => labFromCells(c)).filter(Boolean));
-    addNoteRanges(found, cellsRows);
+    const cv = await ocrCanvas(ph.src);
+    let pass = await ocrPass(cv, "eng");
+    if (pass.found.filter(r => /^[A-Za-z]/.test(r.name)).length < 3){
+      const heb = await ocrPass(cv, "heb+eng");
+      if (heb.found.length > pass.found.length) pass = heb;
+    }
+    const found = pass.found, text = pass.rows.map(r => r.join(" ")).join("\n");
     if (!found.length){ say("לא הצלחתי לקרוא טבלה מהצילום הזה. כדאי לצלם שוב: ישר מעל הדף, קרוב, ובאור טוב. אפשר גם להשאיר אותו כתמונה, הוא יופיע במסמך כמו שהוא.", true); return; }
     say("");  m && (m.hidden = true);
     // a decimal point lost in the photo ("76" for "7.6"): when the usual range says so, put it back and mark the row to check
@@ -2408,7 +2465,7 @@ async function labOcr(i){
     }
     // ranges that the photo does not show (Clalit draws them as pictures): the usual one, so the graph is drawn
     for (const r of found) if (!has(r.range)){ const st = stdRange(r, sex); if (st){ r.range = st; r.std = true; } }
-    ocrReview(ph.src, found, findDate(text));
+    ocrReview(ph.src, found, findDate(text), i);
   }catch(err){
     say("הקריאה לא הצליחה. בדקו שיש חיבור לאינטרנט (בפעם הראשונה צריך להוריד את כלי הקריאה) ונסו שוב.", true);
   }finally{
@@ -2416,7 +2473,7 @@ async function labOcr(i){
   }
 }
 // the review screen: the photo on top, the rows below, each one can be fixed or removed before it goes into the table
-function ocrReview(src, rows, date){
+function ocrReview(src, rows, date, photoIndex){
   let box = $("#ocrBox");
   if (!box){ box = document.createElement("div"); box.className = "modal"; box.id = "ocrBox"; document.body.appendChild(box); }
   const row = r => `<div class="lab-row ocr-row${has(r.range) ? "" : " no-rng"}${r.dot ? " dot" : ""}"><input type="text" value="${esc(r.name)}" placeholder="בדיקה" aria-label="בדיקה"><input type="text" value="${esc(r.value)}" placeholder="תוצאה" aria-label="תוצאה"><input type="text" value="${esc(r.unit)}" placeholder="יחידות" aria-label="יחידות"><input type="text" value="${esc(r.range)}" placeholder="טווח תקין" aria-label="טווח תקין"><div class="tools"><button type="button" class="ic x" data-ocr="del" title="למחוק שורה" aria-label="למחוק שורה">✕</button></div></div>`;
@@ -2443,7 +2500,13 @@ function ocrReview(src, rows, date){
         .filter(r => r.name || r.value);
       const d = $("#ocrDate").value.trim();
       close();
-      if (got.length) addLabs(got, d);
+      if (got.length){
+        // the results are now a table with graphs: the photo stays in the case, but not in the document (it can be turned back on)
+        const ph = cur.labs.photos[photoIndex]; if (ph) ph.hide = true;
+        addLabs(got, d);
+        const m = $("#labAttachMsg");
+        if (m){ m.hidden = false; m.classList.remove("warn"); m.textContent = "הבדיקות נוספו לטבלה, והצילום הוסתר מהמסמך כדי שלא יופיע פעמיים. כדי להציג אותו בכל זאת, מסמנים \"להציג במסמך\" מתחתיו."; }
+      }
     }
   };
 }
@@ -2474,6 +2537,12 @@ $("#edit").addEventListener("change", async e => {
     status(""); const msg = $("#labMsg"); msg.hidden = false; msg.classList.add("warn");
     msg.textContent = "לא הצלחתי לפתוח את הקובץ. אפשר לצרף אותו כצילום בכפתור \"צירוף הבדיקות\" למעלה.";
   }
+});
+// a lab picture can stay in the case but out of the document (when its results are already in the table)
+$("#edit").addEventListener("change", e => {
+  const t = e.target; if (!t.dataset || t.dataset.labshow === undefined || !cur) return;
+  const ph = cur.labs.photos[+t.dataset.labshow]; if (!ph) return;
+  ph.hide = !t.checked; touch(); renderEdit();
 });
 // attach lab reports as they are: photos, and each PDF page as a picture (nothing is read or changed)
 $("#edit").addEventListener("change", async e => {
@@ -2604,7 +2673,7 @@ function liList(items, titleAlone){
     : `<li>${esc((has(it.text) ? it.text : it.title).trim())}</li>`).join("")}</ul>`;
 }
 function photoRow(arr, cls, capKey){
-  const ps = arr.map((p,i) => [p,i]).filter(([p]) => p.src);
+  const ps = arr.map((p,i) => [p,i]).filter(([p]) => p.src && !p.hide);
   if (!ps.length) return "";
   // teaching version: an optional black bar over the eyes (p.eye = its height on the photo, in %)
   const img = p => `<img src="${esc(safeSrc(p.src))}" alt="">`;
@@ -3068,7 +3137,7 @@ let step = 0, busy = false, fromHome = true;
 const hdr = document.querySelector(".app-header");
 const setTop = () => document.documentElement.style.setProperty("--hdr", hdr.offsetHeight + "px");
 setTop(); addEventListener("resize", setTop);
-const grow = t => { const y = window.scrollY; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; if (window.scrollY !== y) window.scrollTo(0, y); };
+const grow = t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
 const secs = () => [...ed.querySelectorAll(":scope > section.card")];
 function filled(sec){
   if (!sec) return false;
@@ -3140,68 +3209,6 @@ ed.addEventListener("click", e => {
 });
 ed.addEventListener("input", marks); ed.addEventListener("change", marks);
 }
-</script>
-<style>
-/* phone keyboard open: the top bars stop following the page, so they do not cover the field being typed in */
-html.kb .app-header,html.kb .stepper{position:static}
-html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
-</style>
-<script>
-// Keep the field being typed in visible above the on-screen keyboard (iPhone Safari + Android Chrome).
-(function(){
-  const root = document.documentElement, vv = window.visualViewport;
-  const touch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
-  if (!touch) return;
-  const NOKB = /^(checkbox|radio|button|submit|reset|file|range|color|image|hidden)$/;
-  const isField = t => !!t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !NOKB.test(t.type)) || t.isContentEditable);
-  const band = () => vv ? {top: vv.offsetTop, bottom: vv.offsetTop + vv.height} : {top: 0, bottom: innerHeight};
-  function scroller(el){
-    for (let p = el.parentElement; p && p !== document.body && p !== root; p = p.parentElement){
-      const o = getComputedStyle(p).overflowY;
-      if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
-    }
-    return null;
-  }
-  function setKb(){
-    if (!vv) return;
-    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
-    root.style.setProperty("--kb", kb + "px");
-  }
-  function ensure(el){
-    if (!el || el !== document.activeElement) return;
-    const b = band(), M = 14;
-    let r = el.getBoundingClientRect(), top = r.top, bottom = r.bottom;
-    const list = el.parentElement && el.parentElement.querySelector(":scope > .combo-list:not([hidden])");
-    if (list) bottom = Math.max(bottom, list.getBoundingClientRect().bottom);
-    if (el.tagName === "TEXTAREA" && bottom - top > b.bottom - b.top - 2 * M){
-      // tall text box: show the part where the cursor is (usually the end while typing)
-      if (el.selectionEnd >= el.value.length - 1) top = bottom - (b.bottom - b.top - 2 * M);
-      else bottom = top + (b.bottom - b.top - 2 * M);
-    }
-    let d = 0;
-    if (bottom > b.bottom - M) d = bottom - (b.bottom - M);
-    if (top - d < b.top + M) d = top - (b.top + M);
-    if (Math.abs(d) < 2) return;
-    const sc = scroller(el);
-    if (sc) sc.scrollTop += d; else window.scrollBy(0, d);
-  }
-  let timers = [];
-  document.addEventListener("focusin", e => {
-    if (!isField(e.target)) return;
-    root.classList.add("kb"); setKb();
-    timers.forEach(clearTimeout);
-    timers = [60, 320, 650].map(ms => setTimeout(() => { setKb(); ensure(e.target); }, ms));
-  });
-  document.addEventListener("focusout", () => setTimeout(() => {
-    if (isField(document.activeElement)) return;
-    root.classList.remove("kb"); root.style.removeProperty("--kb");
-  }, 120));
-  let raf = 0;
-  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { setKb(); if (isField(document.activeElement)) ensure(document.activeElement); }); };
-  if (vv) vv.addEventListener("resize", later);
-  addEventListener("resize", later);
-  document.addEventListener("input", e => { if (e.target === document.activeElement && isField(e.target)) later(); });
-})();
 </script>
 </body>
 </html>
