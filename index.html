@@ -1769,7 +1769,7 @@ async function decode(file){
   try{ const img = await imgFrom(url); return {src:img, w:img.naturalWidth, h:img.naturalHeight}; }
   finally{ setTimeout(()=>URL.revokeObjectURL(url), 1000); }
 }
-async function shrink(file){
+async function shrink(file, maxSide){
   let d;
   try{ d = await decode(file); }
   catch(e){
@@ -1778,7 +1778,7 @@ async function shrink(file){
     await imgFrom(raw);
     return raw;
   }
-  const max = 1600, s = Math.min(1, max / Math.max(d.w, d.h));
+  const max = maxSide || 1600, s = Math.min(1, max / Math.max(d.w, d.h));
   const cv = document.createElement("canvas");
   cv.width = Math.max(1, Math.round(d.w*s)); cv.height = Math.max(1, Math.round(d.h*s));
   cv.getContext("2d").drawImage(d.src, 0, 0, cv.width, cv.height);
@@ -2147,7 +2147,7 @@ async function attachLabFiles(files, note){
         for (let i = 0; i < pages.length; i++) pages[i] = await trimBands(pages[i]);
         pages.forEach((src, i) => cur.labs.photos.push({src, caption: pages.length > 1 ? `עמוד ${i + 1} מתוך ${total}` : ""}));
         added += pages.length; cut += total - pages.length;
-      } else { cur.labs.photos.push({src: await trimBands(await shrink(f)), caption: ""}); added++; }
+      } else { cur.labs.photos.push({src: await trimBands(await shrink(f, 2600)), caption: ""}); added++; }
     }catch(err){ failed++; }
   }
   status("");
@@ -2186,15 +2186,34 @@ function getOcrWorker(){
 }
 // English only first: with Hebrew on, English test names on a small screenshot came out as Hebrew words (user report, Dec 2026).
 // Hebrew is added only when the English pass finds no table (a report with Hebrew test names).
-async function ocrPass(cv, langs){
+let ocrPart = "";
+// strips overlap a little, so a row can be read twice: keep it once, the reading with more details
+function dedupLabs(found){
+  const seen = new Map(), score = r => (has(r.unit) ? 1 : 0) + (has(r.range) && !r.std ? 1 : 0), out = [];
+  for (const r of found){
+    const k = String(r.name).replace(/\s+/g, "").toLowerCase() + "|" + (parseFloat(r.value) || String(r.value).trim());
+    const old = seen.get(k);
+    if (!old){ seen.set(k, r); out.push(r); }
+    else if (score(r) > score(old)){ for (const key of Object.keys(old)) delete old[key]; Object.assign(old, r); }
+  }
+  return out;
+}
+async function ocrPass(cvs, langs){
   const w = await getOcrWorker();
   if (w.langs !== langs){ await w.reinitialize(langs, 1); w.langs = langs; }
   // "sparse text": every word is found on its own and the table rows are put together here.
   // Reading the page as lines lost whole rows of Clalit screenshots (user's report, Dec 2026).
   await w.setParameters({preserve_interword_spaces: "1", tessedit_pageseg_mode: "11"});
-  const {data} = await w.recognize(cv, {}, {text: true, blocks: true});
-  const rows = ocrRows(data).map(c => c.map(ocrCell).flatMap(splitValUnit));
-  const found = cleanLabs(rows.map(c => { const r = ocrLab(c); if (r) r.cells = c.length; return r; }).filter(Boolean)).map(fixOcrRow).filter(Boolean).map(r => { delete r.cells; return r; });
+  const rows = [];
+  for (let i = 0; i < cvs.length; i++){
+    ocrPart = cvs.length > 1 ? ` (חלק ${i + 1} מתוך ${cvs.length})` : "";
+    const {data} = await w.recognize(cvs[i], {}, {text: true, blocks: true});
+    rows.push(...ocrRows(data).map(c => c.map(ocrCell).flatMap(splitValUnit)));
+  }
+  ocrPart = "";
+  // strips overlap a little: a row read twice is kept once
+  const found = dedupLabs(cleanLabs(rows.map(c => { const r = ocrLab(c); if (r) r.cells = c.length; return r; }).filter(Boolean)).map(fixOcrRow).filter(Boolean)
+    .map(r => { delete r.cells; return r; }));
   addNoteRanges(found, rows);
   return {rows, found};
 }
@@ -2267,11 +2286,26 @@ function fixOcrRow(r){
   return Object.assign({}, r, {name, unit});
 }
 // a phone photo read better when it is big, grey and with full contrast
-async function ocrCanvas(src){
+// a long page (a whole report in one screenshot) is read in strips: each strip stays big enough to read
+// and small enough for a phone's memory (about 9 million pixels)
+async function ocrStrips(src){
   const img = await imgFrom(src);
-  const w0 = img.naturalWidth, h0 = img.naturalHeight, k = Math.min(3, Math.max(1, 2400 / w0), 4000 / Math.max(w0, h0)) || 1;
-  const cv = document.createElement("canvas"); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
-  const ctx = cv.getContext("2d"); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  const w0 = img.naturalWidth, h0 = img.naturalHeight, k = Math.min(3, Math.max(1, 2400 / w0)) || 1;
+  // phones get smaller strips: a big picture can run a phone out of memory and the reading stops without a word (iPhone, Dec 2026)
+  const px = /iPhone|iPad|iPod|Android|Macintosh.*Mobile/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 5e6 : 9e6;
+  const sh = Math.max(200, Math.floor(Math.min(4000, px / (w0 * k)) / k)), lap = Math.min(120, Math.round(sh * 0.08));
+  const out = [];
+  for (let y = 0; y < h0; y += sh - lap){
+    out.push(ocrCanvas(img, y, Math.min(sh, h0 - y), k));
+    if (y + sh >= h0) break;
+  }
+  return out;
+}
+function ocrCanvas(img, y0, h, k){
+  const w0 = img.naturalWidth;
+  const cv = document.createElement("canvas"); cv.width = Math.round(w0 * k); cv.height = Math.round(h * k);
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, 0, y0, w0, h, 0, 0, cv.width, cv.height);
   const d = ctx.getImageData(0, 0, cv.width, cv.height), a = d.data, hist = new Uint32Array(256);
   for (let i = 0; i < a.length; i += 4){ const g = (a[i]*299 + a[i+1]*587 + a[i+2]*114) / 1000 | 0; a[i] = g; hist[g]++; }
   const n = a.length / 4; let lo = 0, hi = 255, c = 0;
@@ -2327,16 +2361,26 @@ async function labOcr(i){
   const ph = cur && cur.labs.photos[i]; if (!ph || !ph.src) return;
   const m = $("#labAttachMsg"), say = (t, warn) => { if (!m) return; m.hidden = false; m.classList.toggle("warn", !!warn); m.textContent = t; };
   document.querySelectorAll(".ocr-btn").forEach(x => x.disabled = true);
-  say("מכין את הקריאה… בפעם הראשונה במכשיר הזה זה לוקח קצת יותר (הורדה חד־פעמית של כ־9MB).");
-  ocrProgress = p => { if (p.status === "recognizing text") say(`קורא את הצילום… ${Math.round(p.progress * 100)}%`);
-    else if (/load|initializ/i.test(p.status)) say("מכין את הקריאה… בפעם הראשונה במכשיר הזה זה לוקח קצת יותר (הורדה חד־פעמית של כ־9MB)."); };
+  say("מכין את הקריאה… בפעם הראשונה במכשיר הזה מורידים את כלי הקריאה (כ־9MB).");
+  // every step reports what it is doing and how far it got; a step that says nothing for a long time is stopped (user's iPhone hung, Dec 2026)
+  let last = Date.now();
+  ocrProgress = p => { last = Date.now(); const pc = Math.round((p.progress || 0) * 100);
+    if (p.status === "recognizing text") say(`קורא את הצילום${ocrPart}… ${pc}%`);
+    else if (/loading.*(core|tesseract)/i.test(p.status)) say(`מוריד את כלי הקריאה… ${pc ? pc + "%" : ""} (פעם אחת בכל מכשיר)`);
+    else if (/traineddata|language/i.test(p.status)) say(`מוריד את מילון הקריאה… ${pc ? pc + "%" : ""} (פעם אחת בכל מכשיר)`);
+    else if (/initializ/i.test(p.status)) say("מפעיל את כלי הקריאה…"); };
+  let watch, gaveUp = false;
+  const stuck = new Promise((_, rej) => { watch = setInterval(() => { if (Date.now() - last > 90000){ gaveUp = true; rej(new Error("stuck")); } }, 2000); });
   try{
-    const cv = await ocrCanvas(ph.src);
-    let pass = await ocrPass(cv, "eng");
-    if (pass.found.filter(r => /^[A-Za-z]/.test(r.name)).length < 3){
-      const heb = await ocrPass(cv, "heb+eng");
-      if (heb.found.length > pass.found.length) pass = heb;
-    }
+    const run = (async () => {
+      const cv = await ocrStrips(ph.src); last = Date.now();
+      let pass = await ocrPass(cv, "eng");
+      // Hebrew is tried only when the English pass found no table at all
+      if (!pass.found.length){ const heb = await ocrPass(cv, "heb+eng"); if (heb.found.length > pass.found.length) pass = heb; }
+      return pass;
+    })();
+    run.catch(() => {});
+    let pass = await Promise.race([run, stuck]);
     const found = pass.found, text = pass.rows.map(r => r.join(" ")).join("\n");
     if (!found.length){ say("לא הצלחתי לקרוא טבלה מהצילום הזה. כדאי לצלם שוב: ישר מעל הדף, קרוב, ובאור טוב. אפשר גם להשאיר אותו כתמונה, הוא יופיע במסמך כמו שהוא.", true); return; }
     say("");  m && (m.hidden = true);
@@ -2348,13 +2392,17 @@ async function labOcr(i){
       const hi = rg.hi ?? rg.lo * 3, lo = rg.lo ?? 0;
       if (v > hi * 4 && v / 10 >= lo * 0.5 && v / 10 <= hi * 1.5){ r.value = String(v / 10); r.dot = true; }
     }
+    found.splice(0, found.length, ...dedupLabs(found));
     // ranges that the photo does not show (Clalit draws them as pictures): the usual one, so the graph is drawn
     for (const r of found) if (!has(r.range)){ const st = stdRange(r, sex); if (st){ r.range = st; r.std = true; } }
     ocrReview(ph.src, found, findDate(text), i);
   }catch(err){
-    say("הקריאה לא הצליחה. בדקו שיש חיבור לאינטרנט (בפעם הראשונה צריך להוריד את כלי הקריאה) ונסו שוב.", true);
+    // a reader that hung is closed, so the next try starts clean
+    if (gaveUp && ocrWorker){ const w = ocrWorker; ocrWorker = null; w.then(x => x.terminate()).catch(() => {}); }
+    say(gaveUp ? "הקריאה נתקעה ועצרתי אותה. בדקו שיש חיבור לאינטרנט ולחצו שוב \"המר לטבלה\". אם זה חוזר, אפשר להשאיר את הצילום כתמונה, הוא יופיע במסמך כמו שהוא."
+      : "הקריאה לא הצליחה. בדקו שיש חיבור לאינטרנט (בפעם הראשונה צריך להוריד את כלי הקריאה) ונסו שוב.", true);
   }finally{
-    ocrProgress = null; document.querySelectorAll(".ocr-btn").forEach(x => x.disabled = false);
+    clearInterval(watch); ocrProgress = null; document.querySelectorAll(".ocr-btn").forEach(x => x.disabled = false);
   }
 }
 // the review screen: the photo on top, the rows below, each one can be fixed or removed before it goes into the table
