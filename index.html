@@ -432,14 +432,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     </div>
     <div class="teach" id="teachBox" hidden>
       <h2>גרסה ללימוד</h2>
-      <p class="t-note">כל התוכן הקליני נשאר: התמונות, התסמינים, המצב הרגשי, הזוגיות והמשפחה. מוסתר רק מה שמזהה את האדם. השינויים חלים רק על המסמך הזה, לא על התיק.</p>
+      <p class="t-note">כל התוכן הקליני נשאר: התמונות, התסמינים, המצב הרגשי, הזוגיות, המשפחה והגיל. מוסתר רק מה שמזהה את האדם. השינויים חלים רק על המסמך הזה, לא על התיק.</p>
       <div class="t-grid">
         <label class="sec-fld">מגורים בגרסה ללימוד<input id="tRes" placeholder="למשל: מרכז הארץ. ריק = לא יוצג"></label>
         <label class="sec-fld">עיסוק בגרסה ללימוד<input id="tOcc" placeholder="למשל: עובדת חינוך. ריק = לא יוצג"></label>
         <label class="sec-fld">שמות שמופיעים בטקסט, להסתרה<input id="tNames" placeholder="למשל: משה, רונית כהן (מפרידים בפסיק)"></label>
       </div>
       <div class="t-grid">
-        <label class="sec-chk"><input type="checkbox" id="tAge"> גיל: טווח (למשל בין 40 ל־44) במקום גיל מדויק</label>
+        <label class="sec-chk"><input type="checkbox" id="tAge"> גיל: טווח (למשל בין 40 ל־44) במקום הגיל המדויק. כבוי = הגיל מוצג כמו שנכתב</label>
         <label class="sec-chk"><input type="checkbox" id="tDates"> תאריכים: "לפני כחודש" במקום תאריך</label>
         <label class="sec-chk"><input type="checkbox" id="tNums"> מספרי טלפון, תעודות זהות ומיילים בטקסט: הסתרה</label>
         <label class="sec-chk"><input type="checkbox" id="tEyes"> פס על העיניים בתמונות הפרטים הכלליים (לחצו על התמונה בגובה העיניים כדי להזיז את הפס)</label>
@@ -2219,7 +2219,7 @@ function labRow(r){
 let teachOn = false;
 function teachOpts(c){
   const t = c.teach || (c.teach = {});
-  for (const [k, v] of Object.entries({age:true, dates:true, nums:true, eyes:false, residence:"", occupation:"", names:""})) if (t[k] === undefined) t[k] = v;
+  for (const [k, v] of Object.entries({ageRange:false, dates:true, nums:true, eyes:false, residence:"", occupation:"", names:""})) if (t[k] === undefined) t[k] = v;
   if (!t.eye || typeof t.eye !== "object") t.eye = {};
   return t;
 }
@@ -2248,7 +2248,7 @@ function teachCase(c){
   const x = JSON.parse(JSON.stringify(c));
   const g = x.general;
   g.residence = t.residence.trim(); g.occupation = t.occupation.trim();
-  if (t.age && /^\s*\d+\s*$/.test(g.age || "")){ const a = +g.age, lo = Math.floor(a / 5) * 5; g.age = `בין ${lo} ל־${lo + 4}`; }
+  if (t.ageRange && /^\s*\d+\s*$/.test(g.age || "")){ const a = +g.age, lo = Math.floor(a / 5) * 5; g.age = `בין ${lo} ל־${lo + 4}`; }
   const names = t.names.split(/[,،\n]/).map(n => n.trim()).filter(n => n.length >= 2)
     .map(n => new RegExp(`(^|[^\\u05D0-\\u05EAA-Za-z])([משהוכלב]{0,2})${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\u05D0-\\u05EAA-Za-z])`, "g"));
   const fix = v => {
@@ -2289,7 +2289,7 @@ function syncTeach(){
   if (teachOn){
     const t = teachOpts(cur);
     $("#tRes").value = t.residence; $("#tOcc").value = t.occupation; $("#tNames").value = t.names;
-    $("#tAge").checked = t.age; $("#tDates").checked = t.dates; $("#tNums").checked = t.nums; $("#tEyes").checked = t.eyes;
+    $("#tAge").checked = t.ageRange; $("#tDates").checked = t.dates; $("#tNums").checked = t.nums; $("#tEyes").checked = t.eyes;
   }
 }
 function openPreview(){
@@ -2302,7 +2302,7 @@ $("#teachBtn").addEventListener("click", () => { if (!cur) return; teachOn = !te
 [["tRes","residence"],["tOcc","occupation"],["tNames","names"]].forEach(([id, k]) => $("#" + id).addEventListener("input", e => {
   if (!cur) return; teachOpts(cur)[k] = e.target.value; touch(); renderDoc();
 }));
-[["tAge","age"],["tDates","dates"],["tNums","nums"],["tEyes","eyes"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
+[["tAge","ageRange"],["tDates","dates"],["tNums","nums"],["tEyes","eyes"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
   if (!cur) return; teachOpts(cur)[k] = e.target.checked; touch(); renderDoc();
 }));
 // teaching version with the eye bar: a tap on a photo of the general details moves the bar to that height
