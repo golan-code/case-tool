@@ -1334,7 +1334,7 @@ function renderEdit(){
       ${inp("general.originFather","","מוצא האב")}
       ${inp("general.originMother","","מוצא האם")}
     </div>
-    <div class="free-txt">${area("story","הסיפור של המטופל, ההתרשמות שלי, ודברים שלא נכנסים בשדות","תיאור המטופל במילים חופשיות")}</div>
+    <div class="free-txt">${area("story","הסיפור של המטופל, ההתרשמות שלי, ודברים שלא נכנסים בשדות","תיאור המקרה במילים חופשיות")}</div>
     <div class="sub"><div class="sub-head"><strong>תמונות</strong></div>
       <div class="note warn" style="margin:0 0 10px">צילום פנים מזהה את המטופל. מצלמים רק בהסכמתו, ועדיף לחתוך את התמונה כך שהפנים לא יזוהו (למשל רק אזור העור הרלוונטי).</div>
       <div class="pgrid">${c.mainPhotos.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`mainPhotos.${i}`,"set","צילום או בחירת תמונה")}</label><input type="text" data-path="mainPhotos.${i}.label" value="${esc(p.label)}" aria-label="שם התמונה">${tools(`mainPhotos.${i}`,{move:false})}</div>`).join("")}</div>
@@ -2174,7 +2174,7 @@ function buildDoc(c, o = {}){
   }
 
   // the free description is filled in step א but printed last, right before the lab tests (user request); no letter of its own
-  if (has(c.story)) h += `<div class="sec">תיאור המטופל במילים חופשיות</div><div class="para">${esc(c.story.trim())}</div>`;
+  if (has(c.story)) h += `<div class="sec">תיאור המקרה</div><div class="para">${esc(c.story.trim())}</div>`;
 
   // ז
   // rows without a date print last (same order as in the editor)
