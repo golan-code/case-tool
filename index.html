@@ -197,6 +197,43 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .paper{background:#fff;max-width:794px;margin:0 auto 40px;padding:36px 40px;box-shadow:0 2px 14px rgba(20,40,30,.12);border-radius:4px}
 @media (max-width:560px){.paper{padding:18px 14px}}
 
+
+/* ---------- lesson summary (step ח) ---------- */
+.ly{border-right:4px solid var(--ly, var(--green));padding-right:10px}
+.ly-root{--ly:#8a6538}.ly-trunk{--ly:#2f7a55}.ly-branches{--ly:#c49a1c}
+.ly .lt small{font-weight:400;color:var(--muted);font-size:13px}
+.ly-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ly);margin-left:6px;vertical-align:middle}
+.ly .fld{margin-top:8px}
+.ly-herbs{margin-top:10px}.fld-l{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.br-row{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:#fbfcfb}
+.br-top{display:flex;gap:8px;align-items:center;margin-bottom:6px}.br-top input{font-weight:600}
+.br-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-bottom:6px}
+@media (max-width:560px){.br-grid{grid-template-columns:1fr 1fr}.br-grid > :first-child{grid-column:1 / -1}}
+.fx-head,.fx-row{display:grid;grid-template-columns:2fr 110px 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
+.fx-head{font-size:13px;color:var(--muted);margin-bottom:2px}.fx-head span:last-child{width:32px}
+.fx-pc{display:flex;align-items:center;gap:4px}.fx-pc .fld{flex:1;margin:0}
+@media (max-width:560px){.fx-head,.fx-row{grid-template-columns:1.5fr 90px 1fr auto;gap:4px}}
+.part-pick{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}.part-pick select{width:auto}
+.doc .lesson-doc{margin-top:4px}
+.doc .lesson-ctx{background:#f7f9f8;border-radius:6px;padding:6px 10px;margin-bottom:8px}
+.doc .one-line{font-weight:700;font-size:11pt;color:#333;border-bottom:2px solid var(--green-soft);padding:2px 0 6px;margin-bottom:8px}
+.doc .layer{border-right:4px solid var(--ly);background:#fafbfa;border-radius:4px;padding:6px 10px 8px;margin:8px 0;break-inside:avoid}
+.doc .layer.ly-branches{break-inside:auto}
+.doc .ly-h{font-weight:700;font-size:11.5pt;color:var(--ly);margin-bottom:4px}
+.doc .ly-h small{font-weight:400;color:#777;font-size:9.5pt}
+.doc .lr{display:grid;grid-template-columns:90px 1fr;gap:8px;margin:2px 0}
+.doc .lr .pre,.doc .free,.doc .pre{white-space:pre-wrap}
+.doc .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.doc .chip{display:inline-block;border:1px solid var(--ly, #999);color:var(--ly, #333);border-radius:999px;padding:0 9px;margin-left:4px;font-size:9.5pt}
+.doc ul.herbs{padding-right:16px}
+.doc table.br th{background:var(--ly);color:#fff;font-size:9pt}
+.doc table.br td{font-size:9.5pt}.doc table.br td.cmp{font-weight:700}
+.doc .link-q{background:var(--amber-soft);border-right:4px solid #c9792e;padding:6px 10px;margin:8px 0;break-inside:avoid}
+.doc table.fx{width:auto;min-width:60%}.doc table.fx .c{text-align:center}
+.doc table.fx tfoot td{font-weight:700;border-top:2px solid var(--green);border-bottom:0}
+.doc .free{margin:0 0 4px;padding-right:4px}
+.doc .empty-doc{color:#777;text-align:center;margin:30px 0}
+
 /* ---------- printed case presentation ---------- */
 .doc{font-size:10.5pt;line-height:1.55;color:#1d1d1d}
 .doc .bsd{text-align:right;font-size:9pt;color:#555;margin-bottom:4px}
@@ -438,6 +475,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
       <button class="btn" type="button" id="backToEdit">חזרה לעריכה</button>
       <button class="btn primary" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
       <button class="btn" type="button" id="teachBtn" aria-pressed="false">הפקה ללימוד</button>
+      <label class="part-pick">מה במסמך:<select id="docPart"><option value="all">הכל</option><option value="prep">רק ההכנה לשיעור</option><option value="lesson">רק סיכום השיעור</option></select></label>
       <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
       <span class="tip">במחשב: בחלון ההדפסה בחרו "שמירה כ-PDF". באייפון: הדפסה ← כפתור השיתוף ← שמירה בקבצים.</span>
     </div>
@@ -1056,7 +1094,8 @@ function newCase(){
     meds: [],
     diet: [],
     life: newLife(),
-    labs: {date:"", rows:[], photos:[]}
+    labs: {date:"", rows:[], photos:[]},
+    lesson: newLesson()
   };
 }
 function normalize(c){
@@ -1117,6 +1156,7 @@ function normalize(c){
   }
   delete g.hw; delete g.origin; delete g.about;
   if (!c.labs.rows) c.labs.rows = []; if (!c.labs.photos) c.labs.photos = [];
+  c.lesson = fillLesson(c.lesson);
   for (const arr of [c.mainPhotos, c.labs.photos, ...(c.systems || []).map(s => s.photos || (s.photos = []))])
     for (const p of arr) if (p && typeof p === "object") p.src = safeSrc(p.src);
   return c;
@@ -1252,6 +1292,7 @@ function sel(path, opts, label){
   // an option is a value, or [value, label]
   const o = ["", ...opts].map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x];
     return `<option value="${esc(val)}" ${val===v?"selected":""}>${val ? esc(lab) : "—"}</option>`; }).join("");
+  if (!label) return `<select id="f-${path}" data-path="${path}" aria-label="בחירה">${o}</select>`;
   return `<label class="fld" for="f-${path}"><span>${esc(label)}</span><select id="f-${path}" data-path="${path}">${o}</select></label>`;
 }
 /* number fields with a pick list: tap shows all values, typing narrows the list and Enter completes */
@@ -1451,6 +1492,9 @@ function renderEdit(){
     <div class="adders"><button type="button" class="btn small" data-act="add-lab">+ הוספת ערך</button></div>
     ${photosBlock("labs.photos","כיתוב")}</section>`;
 
+  // ח
+  h += lessonBlock(c);
+
   h += `<div class="bottom-bar">
       <button type="button" class="btn primary" data-act="preview">תצוגה מקדימה ו-PDF</button>
       <button type="button" class="btn" data-act="export">שמירת קובץ תיק</button>
@@ -1473,6 +1517,7 @@ $("#edit").addEventListener("input", e => {
     if (t.tagName === "TEXTAREA") grow(t);
     if (t.dataset.path === "general.sex" || t.dataset.path === "general.age") $("#hdrTitle").textContent = aboutText(cur.general) || "תיק חדש";
     if (/^general\.p_/.test(t.dataset.path)){ const el = $("#elLive"); if (el) el.innerHTML = elLive(cur.general); }
+    if (/^lesson\.formula\.\d+\.pct$/.test(t.dataset.path)){ const el = $("#fxLive"); if (el) el.innerHTML = fxLive(cur.lesson); }
     if (t.dataset.path === "general.sex"){ touch(); renderEdit(); const el = document.getElementById("f-general.sex"); if (el) el.focus(); return; }
     touch();
   } else if (t.dataset.check){
@@ -1513,6 +1558,8 @@ $("#edit").addEventListener("click", e => {
     case "add-act": openPicker("act"); return;
     case "elem": { const k = b.dataset.k, v = b.dataset.v; c.general[k] = String(c.general[k]) === v ? "" : v; break; }
     case "add-life": c.life.extra.push(item()); break;
+    case "add-branch": c.lesson.branches.push({complaint:"", branch:"", state:"", emotion:"", strategy:"", herbs:""}); break;
+    case "add-fx": c.lesson.formula.push({herb:"", pct:"", layer:""}); break;
     case "add-lab": c.labs.rows.push({name:"",value:"",unit:"",range:""}); break;
     case "lab-paste": { const bx = $("#labPasteBox"); bx.hidden = !bx.hidden; if (!bx.hidden) $("#labPasteText").focus(); return; }
     case "lab-paste-go": { const t = $("#labPasteText").value; addLabs(labsFromText(t), t); return; }
@@ -1566,7 +1613,7 @@ function comboOpen(inp){
 function comboClose(inp){ const l = inp.parentNode.querySelector(".combo-list"); if (l){ l.hidden = true; } inp.setAttribute("aria-expanded","false"); }
 function comboPick(inp, v){
   inp.value = v; setPath(cur, inp.dataset.path, v); touch(); comboClose(inp);
-  if (inp.dataset.combo === "pct") $("#elLive").innerHTML = elLive(cur.general);
+  if (inp.dataset.combo === "pct"){ const a = $("#elLive"), b = $("#fxLive"); if (a) a.innerHTML = elLive(cur.general); if (b) b.innerHTML = fxLive(cur.lesson); }
   if (inp.dataset.combo === "meal") resortMeals();
   if (/^life\.sleep\./.test(inp.dataset.path)) updateSleepTotal();
 }
@@ -1632,6 +1679,78 @@ function actsBlock(c){
     ${kinds.map(k => `<div class="act-group"><div class="act-k">${ACT_KINDS[k].title}</div>${c.life.acts.map((a,i) => a.kind !== k ? "" :
       `<div class="item">${inp(`life.acts.${i}.name`, ACT_KINDS[k].name)}${area(`life.acts.${i}.detail`, ACT_KINDS[k].detail)}${tools(`life.acts.${i}`)}</div>`).join("")}</div>`).join("")}
     <div class="adders"><button type="button" class="btn primary" data-act="add-act">+ הוספה</button></div></div>`;
+}
+
+/* ---------- lesson summary (filled during the class): Gal's root, trunk and branches ---------- */
+// one "layer" = diagnosis, strategy and herbs (each herb with its role in the clinical logic)
+const L_LAYER = () => ({pick:"", dx:"", strategy:"", tactic:"", herbs:[{title:"",text:""}]});
+function newLesson(){
+  return {oneLine:"", root:L_LAYER(), trunk:L_LAYER(), branches:[], link:"",
+    formula:[], dose:"", duration:"", safety:"",
+    recs:{diet:"", life:"", supp:"", external:"", other:""},
+    notes:{learned:"", questions:"", followup:""}};
+}
+function fillLesson(l){
+  const base = newLesson();
+  if (!l || typeof l !== "object") return base;
+  for (const k of Object.keys(base)) if (l[k] === undefined || l[k] === null) l[k] = base[k];
+  for (const k of ["root","trunk"]){ const d = L_LAYER(); for (const f of Object.keys(d)) if (l[k][f] === undefined) l[k][f] = d[f]; }
+  for (const k of ["recs","notes"]) for (const f of Object.keys(base[k])) if (l[k][f] === undefined) l[k][f] = "";
+  if (!Array.isArray(l.branches)) l.branches = [];
+  if (!Array.isArray(l.formula)) l.formula = [];
+  return l;
+}
+const L_AXES  = ["עצבית","אנדוקרינית","חיסונית"];
+const L_SIDES = ["ימני · כבד ומרה","מרכזי · מקלעת השמש","שמאלי · טחול ולבלב"];
+const L_BRANCH = ["אש · לב וכלי דם","רוח · ריאות ונשימה","מים · כליות ושלפוחית","עפר · מערכת העיכול","ענף פנימי · עצבי","ענף פנימי · הורמונלי","ענף פנימי · חיסוני","אחר"];
+const L_LAYERS = ["שורש","גזע","ענפים","מאזן","נוסף"];
+SLEEP_PICKS.l_axis = L_AXES; SLEEP_PICKS.l_side = L_SIDES;
+const fxTotal = l => l.formula.reduce((t, r) => t + pct(r.pct), 0);
+function fxLive(l){
+  const tot = fxTotal(l);
+  if (!l.formula.length || !tot) return "";
+  const r = Math.round(tot*10)/10;
+  return `<div class="el-tot ${r === 100 ? "ok" : "bad"}">סה״כ ${r}%${r === 100 ? " ✓" : r < 100 ? ` · חסרים ${Math.round((100-r)*10)/10}%` : ` · עודף של ${Math.round((r-100)*10)/10}%`}</div>`;
+}
+function lessonLayer(key, title, q, pickLabel, pickKey){
+  const P = `lesson.${key}`;
+  return `<div class="lsub ly ly-${key}"><h3 class="lt"><span class="ly-dot"></span>${esc(title)} <small>· ${esc(q)}</small></h3>
+    <div class="sleep-q"><span>${esc(pickLabel)}</span>${pills(`${P}.pick`, pickKey, true)}</div>
+    <div class="grid2">${area(`${P}.dx`, "", "אבחנה")}${area(`${P}.strategy`, "", "אסטרטגיה")}</div>
+    ${area(`${P}.tactic`, "", "טקטיקה (לא חובה)")}
+    <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו")}</div></div>`;
+}
+function lessonBlock(c){
+  const l = c.lesson;
+  const goals = c.goals.filter(g => has(g.title)).map(g => g.title.trim());
+  return `<section class="card lesson"><h2><span class="letter">ח</span>סיכום השיעור</h2>
+    <div class="note" style="margin-top:0">ממלאים בזמן השיעור. כל שדה לא חובה: מה שנשאר ריק לא יופיע במסמך.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
+    ${area("lesson.oneLine", "למשל: אישה בת 42, פסוריאזיס וגלי חום, סטרס ממושך", "המקרה בשורה אחת")}
+    ${lessonLayer("root", "שורש", "למה? מקור התהליך", "מערכת שליטה", "l_axis")}
+    ${lessonLayer("trunk", "גזע", "איך? טבע התהליך", "איזה גזע", "l_side")}
+    <div class="lsub ly ly-branches"><h3 class="lt"><span class="ly-dot"></span>ענפים <small>· מה? הביטוי באיברים</small></h3>
+      ${l.branches.length ? "" : `<div class="note" style="margin-top:0">שורה לכל תלונה. לחצו על "+ הוספת תלונה".</div>`}
+      ${l.branches.map((b,i) => `<div class="br-row"><div class="br-top">${inp(`lesson.branches.${i}.complaint`, "תלונה")}${tools(`lesson.branches.${i}`)}</div>
+        <div class="br-grid">${sel(`lesson.branches.${i}.branch`, L_BRANCH, "ענף")}${inp(`lesson.branches.${i}.state`, "חום, לחות, עודף, חוסר…", "מצב")}${inp(`lesson.branches.${i}.emotion`, "", "רגש")}</div>
+        <div class="grid2">${area(`lesson.branches.${i}.strategy`, "", "אסטרטגיה")}${area(`lesson.branches.${i}.herbs`, "", "צמחים")}</div></div>`).join("")}
+      <div class="adders"><button type="button" class="btn primary" data-act="add-branch">+ הוספת תלונה</button></div></div>
+    <div class="lsub">${area("lesson.link", "איך השורש עובר דרך הגזע ויוצא בענפים", "משפט הקישור")}</div>
+    <div class="lsub"><h3 class="lt">פורמולה</h3>
+      ${l.formula.length ? `<div class="fx-head"><span>צמח</span><span>אחוז</span><span>שכבה</span><span></span></div>` : ""}
+      ${l.formula.map((r,i) => `<div class="fx-row">${inp(`lesson.formula.${i}.herb`, "צמח")}<div class="fx-pc">${combo(`lesson.formula.${i}.pct`, "", "pct")}<span>%</span></div>${sel(`lesson.formula.${i}.layer`, L_LAYERS, "")}${tools(`lesson.formula.${i}`)}</div>`).join("")}
+      <div id="fxLive">${fxLive(l)}</div>
+      <div class="adders"><button type="button" class="btn primary" data-act="add-fx">+ הוספת צמח לפורמולה</button></div>
+      <div class="grid2" style="margin-top:10px">${area("lesson.dose", "למשל: 10 ← 20 ← 30 מ״ל ביום", "מינון")}${area("lesson.duration", "למשל: 3 חודשים", "משך הטיפול")}</div>
+      ${area("lesson.safety", "הנקה, הריון, תרופות, שימוש חיצוני בלבד", "בדיקת בטיחות")}</div>
+    <div class="lsub"><h3 class="lt">המלצות נוספות</h3><div class="grid2">
+      ${area("lesson.recs.diet", "", "תזונה")}${area("lesson.recs.life", "", "אורח חיים")}
+      ${area("lesson.recs.supp", "", "תוספים")}${area("lesson.recs.external", "", "טיפול חיצוני")}</div>
+      ${area("lesson.recs.other", "", "עוד")}</div>
+    <div class="lsub"><h3 class="lt">כתיבה חופשית</h3>
+      ${area("lesson.notes.learned", "", "מה למדתי מהמקרה")}
+      ${area("lesson.notes.questions", "", "שאלות פתוחות")}
+      ${area("lesson.notes.followup", "", "מעקב ופגישה הבאה")}</div>
+  </section>`;
 }
 
 /* ---------- picker window (systems, meds) ---------- */
@@ -1704,6 +1823,9 @@ function delLabel(p){
   if (/^goals\.\d+$/.test(p)) return "המטרה נמחקה";
   if (/photos\.\d+$|^mainPhotos\.\d+$/.test(p)) return "התמונה נמחקה";
   if (/^diet\.\d+$/.test(p)) return "הארוחה נמחקה";
+  if (/^lesson\.branches\.\d+$/.test(p)) return "התלונה נמחקה";
+  if (/^lesson\.formula\.\d+$/.test(p)) return "הצמח נמחק מהפורמולה";
+  if (/^lesson\.\w+\.herbs\.\d+$/.test(p)) return "הצמח נמחק";
   return "השורה נמחקה";
 }
 function offerUndo(arr, i, gone, p){
@@ -2151,6 +2273,52 @@ function photoRow(arr, cls, capKey){
   const img = p => `<img src="${esc(safeSrc(p.src))}" alt="">`;
   return `<div class="photos ${cls||""}">${ps.map(([p,i]) => `<figure data-i="${i}">${typeof p.eye === "number" ? `<span class="ph-w">${img(p)}<span class="eyebar" style="top:${p.eye}%"></span></span>` : img(p)}${has(p[capKey]) ? `<figcaption>${esc(p[capKey])}</figcaption>` : ""}</figure>`).join("")}</div>`;
 }
+
+/* the lesson summary as a printed section: three layers, the formula, recommendations and free notes */
+function lessonHas(l){
+  if (!l) return false;
+  const any = o => Object.values(o).some(v => typeof v === "string" ? has(v) : v && typeof v === "object" ? any(v) : false);
+  return any(l);
+}
+function lessonDoc(c, standalone){
+  const l = c.lesson; if (!lessonHas(l)) return "";
+  const t = v => esc(String(v).trim());
+  const rowP = (label, v) => has(v) ? `<div class="lr"><span class="lb">${label}</span><div class="pre">${t(v)}</div></div>` : "";
+  const herbs = arr => { const rows = arr.filter(x => has(x.title) || has(x.text)); return rows.length
+    ? `<div class="lr"><span class="lb">צמחים</span><ul class="herbs">${rows.map(x => `<li>${has(x.title) ? `<b>${t(x.title)}</b>` : ""}${has(x.title) && has(x.text) ? " — " : ""}${has(x.text) ? t(x.text) : ""}</li>`).join("")}</ul></div>` : ""; };
+  const layer = (key, name, q, pickLabel) => {
+    const L = l[key], picks = pickList(L.pick);
+    const body = (picks.length ? `<div class="lr"><span class="lb">${pickLabel}</span><div>${picks.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : "")
+      + rowP("אבחנה", L.dx) + rowP("אסטרטגיה", L.strategy) + rowP("טקטיקה", L.tactic) + herbs(L.herbs);
+    return body ? `<div class="layer ly-${key}"><div class="ly-h">${name} <small>· ${q}</small></div>${body}</div>` : "";
+  };
+  let h = "";
+  if (standalone){
+    const g = c.general, who = [g.sex, has(g.age) ? (g.sex === "אישה" ? "בת " : g.sex === "גבר" ? "בן " : "גיל ") + String(g.age).trim() : ""].filter(has).join(", ");
+    const goals = c.goals.filter(x => has(x.title));
+    if (who || goals.length) h += `<div class="lesson-ctx">${who ? `<div><span class="lb">מטופל/ת:</span> ${esc(who)}</div>` : ""}${goals.length ? `<div><span class="lb">מטרות הטיפול:</span> ${goals.map((x,i) => `${i+1}. ${t(x.title)}`).join(" &nbsp; ")}</div>` : ""}</div>`;
+  }
+  if (has(l.oneLine)) h += `<div class="one-line">${t(l.oneLine)}</div>`;
+  h += layer("root", "שורש", "למה?", "מערכת שליטה") + layer("trunk", "גזע", "איך?", "גזע");
+  const br = l.branches.filter(b => ["complaint","branch","state","emotion","strategy","herbs"].some(k => has(b[k])));
+  if (br.length) h += `<div class="layer ly-branches"><div class="ly-h">ענפים <small>· מה?</small></div>
+    <table class="br"><thead><tr><th>תלונה</th><th>ענף</th><th>מצב</th><th>רגש</th><th>אסטרטגיה</th><th>צמחים</th></tr></thead><tbody>${br.map(b => `<tr><td class="cmp">${t(b.complaint || "")}</td><td>${t(b.branch || "")}</td><td>${t(b.state || "")}</td><td>${t(b.emotion || "")}</td><td class="pre">${t(b.strategy || "")}</td><td class="pre">${t(b.herbs || "")}</td></tr>`).join("")}</tbody></table></div>`;
+  if (has(l.link)) h += `<div class="link-q"><span class="lb">הקישור:</span> ${t(l.link)}</div>`;
+  const fx = l.formula.filter(r => has(r.herb) || has(r.pct));
+  if (fx.length || has(l.dose) || has(l.duration) || has(l.safety)){
+    h += `<h3>פורמולה</h3>`;
+    if (fx.length){
+      const tot = Math.round(fxTotal({formula: fx}) * 10) / 10;
+      h += `<table class="fx"><thead><tr><th>צמח</th><th class="c">אחוז</th><th class="c">שכבה</th></tr></thead><tbody>${fx.map(r => `<tr><td><b>${t(r.herb || "")}</b></td><td class="c">${has(r.pct) ? t(r.pct) + "%" : ""}</td><td class="c">${t(r.layer || "")}</td></tr>`).join("")}</tbody>${tot ? `<tfoot><tr><td>סה״כ</td><td class="c">${tot}%</td><td></td></tr></tfoot>` : ""}</table>`;
+    }
+    h += `<div class="lgrid">${rowP("מינון", l.dose)}${rowP("משך הטיפול", l.duration)}</div>${rowP("בדיקת בטיחות", l.safety)}`;
+  }
+  const recs = [["diet","תזונה"],["life","אורח חיים"],["supp","תוספים"],["external","טיפול חיצוני"],["other","עוד"]].filter(([k]) => has(l.recs[k]));
+  if (recs.length) h += `<h3>המלצות נוספות</h3><ul>${recs.map(([k,n]) => `<li><b>${n}:</b> ${t(l.recs[k])}</li>`).join("")}</ul>`;
+  const notes = [["learned","מה למדתי מהמקרה"],["questions","שאלות פתוחות"],["followup","מעקב ופגישה הבאה"]].filter(([k]) => has(l.notes[k]));
+  if (notes.length) h += notes.map(([k,n]) => `<h3>${n}</h3><div class="free">${t(l.notes[k])}</div>`).join("");
+  return h;
+}
 function buildDoc(c, o = {}){
   const g = c.general;
   // each section has a fixed letter; an empty section is not printed and no other section takes its letter
@@ -2159,7 +2327,14 @@ function buildDoc(c, o = {}){
   // the date the document was produced, top left (בס"ד stays top right)
   const now = new Date(), made = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()}`;
   h += `<div class="doc-top">${c.bsd ? `<div class="bsd">בס"ד</div>` : ""}<div class="made">${o.teach ? (o.teach.dates ? "הופק לצורכי לימוד" : `הופק לצורכי לימוד בתאריך ${made}`) : `הופק בתאריך ${made}`}</div></div>`;
-  h += `<h1>הצגת מקרה</h1>`;
+  const part = o.part || "all";
+  h += `<h1>${part === "lesson" ? "סיכום השיעור" : "הצגת מקרה"}</h1>`;
+  if (part === "lesson"){
+    const ls = lessonDoc(c, true);
+    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא סיכום השיעור (שלב ח).</p>`;
+    h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
+    return h;
+  }
 
   // א
   // every detail on its own line with a light label, e.g. "מין: אישה"
@@ -2243,6 +2418,9 @@ function buildDoc(c, o = {}){
     if (labs.length) h += `${labGroups(labs).map(([d, rows], gi, all) => `${d ? `<div class="lab-when">${o.teach && o.teach.dates ? "בדיקות" : "בדיקות מתאריך"} ${esc(d)}</div>` : all.length > 1 ? `<div class="lab-when">בדיקות נוספות</div>` : ""}<table class="labs${rows.some(r => parseRange(r.range)) ? "" : " norng"}"><thead><tr><th>בדיקה</th><th>תוצאה</th><th class="lrange">טווח</th><th class="viz">תצוגה</th><th class="lst">סטטוס</th></tr></thead><tbody>${rows.map(labRow).join("")}</tbody></table>`).join("")}`;
     h += lp;
   }
+
+  // ח
+  if (part === "all"){ const ls = lessonDoc(c, false); if (ls) h += sec("ח", "סיכום השיעור") + `<div class="lesson-doc">${ls}</div>`; }
   h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
   return h;
 }
@@ -2348,7 +2526,8 @@ function renderDoc(){
   if (!cur) return;
   const root = $("#printRoot");
   root.classList.toggle("teaching", teachOn && teachOpts(cur).eyes);
-  root.innerHTML = teachOn ? buildDoc(teachCase(cur), {teach: teachOpts(cur)}) : buildDoc(cur);
+  const part = $("#docPart").value;
+  root.innerHTML = teachOn ? buildDoc(teachCase(cur), {teach: teachOpts(cur), part}) : buildDoc(cur, {part});
 }
 function syncTeach(){
   const b = $("#teachBtn");
@@ -2367,6 +2546,7 @@ function openPreview(){
   renderDoc();
   show("preview");
 }
+$("#docPart").addEventListener("change", () => renderDoc());
 $("#teachBtn").addEventListener("click", () => { if (!cur) return; teachOn = !teachOn; syncTeach(); renderDoc(); });
 [["tRes","residence"],["tOcc","occupation"],["tNames","names"]].forEach(([id, k]) => $("#" + id).addEventListener("input", e => {
   if (!cur) return; teachOpts(cur)[k] = e.target.value; touch(); renderDoc();
@@ -2385,7 +2565,8 @@ $("#printRoot").addEventListener("click", e => {
 $("#backToEdit").addEventListener("click", ()=>{ renderEdit(); show("edit"); });
 $("#doPrint").addEventListener("click", ()=>{
   const t = document.title;
-  document.title = teachOn ? "הצגת מקרה - ללימוד" : "הצגת מקרה" + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
+  const base = $("#docPart").value === "lesson" ? "סיכום השיעור" : "הצגת מקרה";
+  document.title = teachOn ? base + " - ללימוד" : base + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
   try{ window.print(); }catch(e){ status("ההדפסה לא זמינה בדפדפן הזה"); }
   setTimeout(()=>{ document.title = t; }, 1000);
 });
@@ -2535,8 +2716,9 @@ window.addEventListener("case-user", e => start(e.detail));
 <script>
 // editor as steps: one section at a time, a clickable step bar on top, back/next below (user request, Dec 2026)
 {
-const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיום ו-PDF"];
-const LET = ["א","ב","ג","ד","ה","ו","ז","✓"];
+const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיכום השיעור","סיום ו-PDF"];
+const LET = ["א","ב","ג","ד","ה","ו","ז","ח","✓"];
+const LAST = STEPS.length - 1;
 const ed = document.getElementById("edit");
 let step = 0, busy = false, fromHome = true;
 const hdr = document.querySelector(".app-header");
@@ -2551,7 +2733,7 @@ function filled(sec){
 }
 function marks(){
   const ss = secs();
-  ed.querySelectorAll(".st-btn").forEach((b,i) => { if (i < 7) b.classList.toggle("done", filled(ss[i])); });
+  ed.querySelectorAll(".st-btn").forEach((b,i) => { if (i < LAST) b.classList.toggle("done", filled(ss[i])); });
   ed.querySelectorAll(".finish .sum button").forEach((b,i) => {
     const ok = filled(ss[i]), s = b.querySelector(".s-st");
     s.className = "s-st " + (ok ? "ok" : "no"); s.textContent = ok ? "✓ מולא" : "עוד לא מולא";
@@ -2563,8 +2745,8 @@ function go(n, scroll){
   ss.forEach((s,i) => { const on = i === step; s.classList.toggle("st-hide", !on); s.classList.toggle("st-in", on); if (on) s.querySelectorAll("textarea").forEach(grow); });
   const bsd = ed.querySelector(":scope > .card:not(section)");
   if (bsd && !bsd.classList.contains("finish")) bsd.classList.toggle("st-hide", step !== 0);
-  ed.querySelector(".finish").classList.toggle("st-hide", step !== 7);
-  ed.querySelector(":scope > .bottom-bar").classList.toggle("st-hide", step !== 7);
+  ed.querySelector(".finish").classList.toggle("st-hide", step !== LAST);
+  ed.querySelector(":scope > .bottom-bar").classList.toggle("st-hide", step !== LAST);
   ed.querySelector(".st-top b").textContent = `שלב ${step + 1} מתוך ${STEPS.length}`;
   ed.querySelector(".st-top span").textContent = STEPS[step];
   ed.querySelector(".st-bar i").style.width = ((step + 1) / STEPS.length * 100) + "%";
@@ -2593,7 +2775,7 @@ function build(){
   const fin = document.createElement("section");
   fin.className = "card finish";
   fin.innerHTML = `<h2><span class="letter">✓</span>סיום</h2><p style="margin:0;color:var(--muted)">מה כבר מולא? לחיצה על שורה מחזירה לשלב שלה.</p>
-    <div class="sum">${STEPS.slice(0,7).map((n,i) => `<button type="button" data-step="${i}"><span class="letter">${LET[i]}</span>${n}<span class="s-st"></span></button>`).join("")}</div>`;
+    <div class="sum">${STEPS.slice(0,LAST).map((n,i) => `<button type="button" data-step="${i}"><span class="letter">${LET[i]}</span>${n}<span class="s-st"></span></button>`).join("")}</div>`;
   const bar = ed.querySelector(":scope > .bottom-bar");
   ed.insertBefore(fin, bar);
   const nav = document.createElement("div");
