@@ -223,6 +223,7 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .ocr-img{position:sticky;top:-14px;z-index:2;background:var(--card);margin:0 -16px 8px;padding:6px 16px;max-height:40vh;overflow:auto;border-bottom:1px solid var(--line)}
 .ocr-img img{width:100%;height:auto;display:block}
 .ocr-date{max-width:16em;margin:8px 0}
+.ocr-row.no-rng input:nth-child(4),.ocr-row.dot input:nth-child(2){border-color:#d98b2b;background:#fff7ec}
 .ocr-go{margin-top:14px;gap:10px}
 details.lab-conv{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 details.lab-conv summary{cursor:pointer;font-weight:700;color:var(--green)}
@@ -1985,6 +1986,29 @@ const STD_RANGES = [
   [["tsh"], /m[iu]u\/l|[uµ]iu\/ml/, "0.55-4.78"],
   [["ferritin","פריטין"], /ng\/ml|[uµ]g\/l/, "10-291", "22-322"],
   [["hemoglobina1c%","hemoglobina1c","hba1c","a1c"], /%/, "<5.7"],
+  // more tests that come up often in photos of results (usual adult ranges; the message asks to check them against the report)
+  [["cholesterol","cholesteroltotal","totalcholesterol","כולסטרול"], /mg\/dl/, "<200"],
+  [["ldl","ldlcholesterol","ldlc","ldlcalc"], /mg\/dl/, "<130"],
+  [["hdl","hdlcholesterol","hdlc"], /mg\/dl/, ">50", ">40"],
+  [["triglycerides","triglyceride","tg","טריגליצרידים"], /mg\/dl/, "<150"],
+  [["vitamind","vitd","25ohvitamind","25ohd","vitamind25oh","ויטמיןd"], /ng\/ml/, "30-100"],
+  [["vitaminb12","b12","vitb12","cobalamin","ויטמיןb12"], /pg\/ml/, "200-900"],
+  [["iron","fe","ברזל"], /[uµ]g\/dl/, "50-170"],
+  [["urea","bun","אוריאה"], /mg\/dl/, "17-43"],
+  [["uricacid","חומצהאורית"], /mg\/dl/, "2.4-5.7", "3.4-7"],
+  [["calcium","ca","סידן"], /mg\/dl/, "8.6-10.3"],
+  [["albumin","אלבומין"], /g\/dl/, "3.5-5.2"],
+  [["crp","creactiveprotein"], /mg\/l/, "0-5"],
+  [["ft4","freet4","t4free"], /pmol\/l/, "12-22"],
+  [["neut%","neutrophils%","neutrophils"], /%/, "40-75"],
+  [["lym%","lymph%","lymphocytes%","lymphocytes"], /%/, "20-45"],
+  // protein electrophoresis (Clalit online printouts draw these ranges as pictures)
+  [["albumin%","albuminelectrophoresis"], /%/, "55.8-66.1"],
+  [["globulinalpha1","alpha1globulin","alpha1"], /%/, "2.9-4.9"],
+  [["globulinalpha2","alpha2globulin","alpha2"], /%/, "7.1-11.8"],
+  [["globulinbeta1","beta1globulin","beta1"], /%/, "4.7-7.2"],
+  [["globulinbeta2","beta2globulin","beta2"], /%/, "3.2-6.5"],
+  [["globulingamma","gammaglobulin","gamma"], /%/, "11.1-18.8"],
 ];
 // invisible direction marks (text copied or read from Hebrew apps and PDFs, often on iPhone) are dropped too
 const BIDI_RE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
@@ -2078,6 +2102,34 @@ async function pdfPageImages(file){
   }
   return {pages: out, total: doc.numPages};
 }
+// a screenshot or a PDF page often has plain bands around the report (the phone's dark top bar, wide white margins):
+// cut them off, so every attached page fills the width of the document the same way
+async function trimBands(src){
+  try{
+    const img = await imgFrom(src), w = img.naturalWidth, h = img.naturalHeight;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d"); ctx.drawImage(img, 0, 0);
+    const a = ctx.getImageData(0, 0, w, h).data;
+    const flat = y => { let mn = 255, mx = 0; for (let x = 0; x < w; x += 2){ const i = (y * w + x) * 4, g = (a[i] + a[i+1] + a[i+2]) / 3; if (g < mn) mn = g; if (g > mx) mx = g; } return mx - mn < 24; };
+    let top = 0, bot = h;
+    while (top < h * 0.4 && flat(top)) top++;
+    while (bot > h * 0.6 && flat(bot - 1)) bot--;
+    const flatCol = x => { let mn = 255, mx = 0; for (let y = top; y < bot; y += 2){ const i = (y * w + x) * 4, g = (a[i] + a[i+1] + a[i+2]) / 3; if (g < mn) mn = g; if (g > mx) mx = g; } return mx - mn < 24; };
+    let lft = 0, rgt = w;
+    while (lft < w * 0.3 && flatCol(lft)) lft++;
+    while (rgt > w * 0.7 && flatCol(rgt - 1)) rgt--;
+    // only a real band, and keep a small margin
+    const pad = Math.round(Math.min(w, h) * 0.02);
+    top = top < h * 0.03 ? 0 : Math.max(0, top - pad); bot = h - bot < h * 0.03 ? h : Math.min(h, bot + pad);
+    lft = lft < w * 0.03 ? 0 : Math.max(0, lft - pad); rgt = w - rgt < w * 0.03 ? w : Math.min(w, rgt + pad);
+    if (top === 0 && bot === h && lft === 0 && rgt === w) return src;
+    const ow = rgt - lft, oh = bot - top;
+    const out = document.createElement("canvas"); out.width = ow; out.height = oh;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, ow, oh);
+    oc.drawImage(cv, lft, top, ow, oh, 0, 0, ow, oh);
+    return out.toDataURL("image/jpeg", 0.85);
+  }catch(e){ return src; }
+}
 async function attachLabFiles(files, note){
   status("מצרף את הבדיקות…");
   let added = 0, failed = 0, cut = 0;
@@ -2085,9 +2137,10 @@ async function attachLabFiles(files, note){
     try{
       if (isPdf(f)){
         const {pages, total} = await pdfPageImages(f);
+        for (let i = 0; i < pages.length; i++) pages[i] = await trimBands(pages[i]);
         pages.forEach((src, i) => cur.labs.photos.push({src, caption: pages.length > 1 ? `עמוד ${i + 1} מתוך ${total}` : ""}));
         added += pages.length; cut += total - pages.length;
-      } else { cur.labs.photos.push({src: await shrink(f), caption: ""}); added++; }
+      } else { cur.labs.photos.push({src: await trimBands(await shrink(f)), caption: ""}); added++; }
     }catch(err){ failed++; }
   }
   status("");
@@ -2178,6 +2231,16 @@ async function labOcr(i){
     addNoteRanges(found, cellsRows);
     if (!found.length){ say("לא הצלחתי לקרוא טבלה מהצילום הזה. כדאי לצלם שוב: ישר מעל הדף, קרוב, ובאור טוב. אפשר גם להשאיר אותו כתמונה, הוא יופיע במסמך כמו שהוא.", true); return; }
     say("");  m && (m.hidden = true);
+    // a decimal point lost in the photo ("76" for "7.6"): when the usual range says so, put it back and mark the row to check
+    const sex = cur.general && cur.general.sex;
+    for (const r of found){
+      const rg = parseRange(has(r.range) ? r.range : stdRange(r, sex)), v = labNum(r.value);
+      if (!rg || !/^\d{2,3}$/.test(r.value) || !isFinite(v)) continue;
+      const hi = rg.hi ?? rg.lo * 3, lo = rg.lo ?? 0;
+      if (v > hi * 4 && v / 10 >= lo * 0.5 && v / 10 <= hi * 1.5){ r.value = String(v / 10); r.dot = true; }
+    }
+    // ranges that the photo does not show (Clalit draws them as pictures): the usual one, so the graph is drawn
+    for (const r of found) if (!has(r.range)){ const st = stdRange(r, sex); if (st){ r.range = st; r.std = true; } }
     ocrReview(ph.src, found, findDate(text));
   }catch(err){
     say("הקריאה לא הצליחה. בדקו שיש חיבור לאינטרנט (בפעם הראשונה צריך להוריד את כלי הקריאה) ונסו שוב.", true);
@@ -2189,11 +2252,11 @@ async function labOcr(i){
 function ocrReview(src, rows, date){
   let box = $("#ocrBox");
   if (!box){ box = document.createElement("div"); box.className = "modal"; box.id = "ocrBox"; document.body.appendChild(box); }
-  const row = r => `<div class="lab-row ocr-row"><input type="text" value="${esc(r.name)}" placeholder="בדיקה" aria-label="בדיקה"><input type="text" value="${esc(r.value)}" placeholder="תוצאה" aria-label="תוצאה"><input type="text" value="${esc(r.unit)}" placeholder="יחידות" aria-label="יחידות"><input type="text" value="${esc(r.range)}" placeholder="טווח תקין" aria-label="טווח תקין"><div class="tools"><button type="button" class="ic x" data-ocr="del" title="למחוק שורה" aria-label="למחוק שורה">✕</button></div></div>`;
+  const row = r => `<div class="lab-row ocr-row${has(r.range) ? "" : " no-rng"}${r.dot ? " dot" : ""}"><input type="text" value="${esc(r.name)}" placeholder="בדיקה" aria-label="בדיקה"><input type="text" value="${esc(r.value)}" placeholder="תוצאה" aria-label="תוצאה"><input type="text" value="${esc(r.unit)}" placeholder="יחידות" aria-label="יחידות"><input type="text" value="${esc(r.range)}" placeholder="טווח תקין" aria-label="טווח תקין"><div class="tools"><button type="button" class="ic x" data-ocr="del" title="למחוק שורה" aria-label="למחוק שורה">✕</button></div></div>`;
   box.innerHTML = `<div class="modal-box ocr-box" role="dialog" aria-modal="true" aria-labelledby="ocrTitle">
     <div class="modal-head"><h2 id="ocrTitle">בדיקת הטבלה מול הצילום</h2><button type="button" class="ic" data-ocr="cancel" title="סגירה" aria-label="סגירה">✕</button></div>
     <div class="ocr-img"><img src="${esc(safeSrc(src))}" alt="צילום הבדיקות"></div>
-    <div class="note">נמצאו ${rows.length} שורות. השוו כל שורה לצילום ותקנו מה שנקרא לא נכון, במיוחד נקודות עשרוניות. שורה מיותרת מוחקים ב־✕.</div>
+    <div class="note">נמצאו ${rows.length} שורות. השוו כל שורה לצילום ותקנו מה שנקרא לא נכון, במיוחד נקודות עשרוניות. שורה מיותרת מוחקים ב־✕.${rows.some(r => r.dot) ? ` <b>בשורות שהתוצאה שלהן מסומנת בכתום הוספתי נקודה עשרונית שנראתה חסרה בצילום. בדקו אותן.</b>` : ""}${rows.some(r => r.std) ? ` טווחים שלא הופיעו בצילום מילאתי לפי הטווח המקובל, כדאי לוודא מול הדו״ח.` : ""}${rows.some(r => !has(r.range)) ? ` <b>בשורות המסומנות בכתום לא נקרא טווח תקין, ובלעדיו לא יוצג גרף. אפשר להקליד אותו מהצילום.</b>` : ""}</div>
     <label class="fld ocr-date"><span>תאריך הבדיקות</span><input type="text" inputmode="numeric" id="ocrDate" value="${esc(date)}" placeholder="למשל 02/11/2026"></label>
     <div id="ocrRows">${rows.map(row).join("")}</div>
     <div class="adders"><button type="button" class="btn small" data-ocr="add">+ הוספת שורה</button></div>
@@ -2205,6 +2268,7 @@ function ocrReview(src, rows, date){
     const b = e.target.closest("[data-ocr]"); if (!b) return;
     const a = b.dataset.ocr;
     if (a === "del") b.closest(".ocr-row").remove();
+    else if (a === "noop") return;
     else if (a === "add") $("#ocrRows").insertAdjacentHTML("beforeend", row({name:"", value:"", unit:"", range:""}));
     else if (a === "cancel") close();
     else if (a === "ok"){
@@ -2478,9 +2542,10 @@ function buildDoc(c, o = {}){
 /* lab rows: read the reference range ("70-100", "<200", ">40") and place the value on a bar */
 const labNum = v => { const m = String(v ?? "").replace(",", ".").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
 function parseRange(r){
-  const t = String(r || "").replace(/\s/g, "").replace(/[–—]/g, "-").replace(",", ".");
+  // a range read from a photo may come in brackets, with a comma for a decimal point, or the wrong way round ("11-4.5")
+  const t = String(r || "").replace(BIDI_RE, "").replace(/\s/g, "").replace(/^[(\[]+|[)\]]+$/g, "").replace(/[–—]/g, "-").replace(/(\d),(\d)/g, "$1.$2");
   let m;
-  if ((m = t.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)/))) return {lo:+m[1], hi:+m[2]};
+  if ((m = t.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)/))) return +m[1] <= +m[2] ? {lo:+m[1], hi:+m[2]} : {lo:+m[2], hi:+m[1]};
   if ((m = t.match(/^(?:<|≤|<=|עד)(\d+(?:\.\d+)?)/))) return {lo:null, hi:+m[1]};
   if ((m = t.match(/^(?:>|≥|>=|מעל)(\d+(?:\.\d+)?)/))) return {lo:+m[1], hi:null};
   return null;
