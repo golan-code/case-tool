@@ -145,32 +145,6 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .el-row .combo{width:110px}
 .el-sw{width:14px;height:14px;border-radius:4px;flex:none}
 .el-pc{color:var(--muted)}
-/* percentage wheel (elements): tap the box, spin a wheel 5-100 */
-.pct-btn{width:110px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.pct-btn.empty{color:var(--muted);font-weight:400;font-size:15px}
-.pct-btn::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
-.wheel-back{position:fixed;inset:0;z-index:30;background:rgba(20,30,25,.45);display:flex;align-items:flex-end;justify-content:center}
-.wheel-back[hidden]{display:none}
-.wheel-sheet{background:var(--card);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);animation:wheelUp .18s ease-out}
-@keyframes wheelUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-.wheel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.wheel-head h2{margin:0;font-size:17px;color:var(--green);display:flex;align-items:center;gap:8px}
-.wheel-head .el-sw{width:14px;height:14px;border-radius:50%}
-.wheel-head button{background:none;border:0;padding:8px 6px;font-size:16px;cursor:pointer}
-.wheel-head .wh-ok{color:var(--green);font-weight:700}
-.wheel-head .wh-cancel{color:var(--muted)}
-.wheel-box{position:relative;height:220px;margin:0 auto;max-width:220px}
-.wheel-band{position:absolute;left:0;right:0;top:88px;height:44px;border-radius:10px;background:var(--green-soft);border:1px solid #cfe6d8;pointer-events:none}
-.wheel{position:relative;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);overscroll-behavior:contain;outline:none}
-.wheel::-webkit-scrollbar{display:none}
-.wheel ul{list-style:none;margin:0;padding:88px 0}
-.wheel li{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:22px;font-variant-numeric:tabular-nums;color:var(--muted);cursor:pointer;transition:color .1s,font-size .1s}
-.wheel li.sel{color:var(--green);font-size:26px;font-weight:700}
-.wheel-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;min-height:32px}
-.wheel-tot{font-size:14px;color:var(--muted)}
-.wheel-tot.ok{color:var(--green);font-weight:600}
-.wheel-tot.bad{color:var(--amber)}
-.wheel-foot .wh-clear{background:none;border:0;color:var(--danger);font-size:14px;padding:6px;cursor:pointer}
 .el-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 6px;background:#eef2ef}
 .el-bar span{display:block;min-width:2px}
 .el-bar .rest{background:repeating-linear-gradient(45deg,#e3e9e5 0 4px,#f4f7f5 4px 8px)}
@@ -1475,10 +1449,6 @@ function combo(path, label, kind, start){
   const v = getPath(cur, path) || "";
   return `<label class="fld" for="f-${path}">${label ? `<span>${esc(label)}</span>` : ""}<div class="combo"><input type="text" inputmode="${COMBO[kind].text ? "text" : "decimal"}" autocomplete="off" id="f-${path}" data-path="${path}" data-combo="${kind}" ${start ? `data-start="${start}"` : ""} ${label ? "" : (ph => `aria-label="${ph}" placeholder="${ph}"`)(kind === "meal" ? "ארוחה" : kind === "pct" ? "0" : "שעה")} value="${esc(v)}" role="combobox" aria-expanded="false" aria-autocomplete="list"><ul class="combo-list" role="listbox" hidden></ul></div></label>`;
 }
-function pctBtn(path, name, col){
-  const v = String(getPath(cur, path) || "").trim();
-  return `<button type="button" class="pct-btn${v ? "" : " empty"}" id="f-${path}" data-wheel="${path}" data-name="${esc(name)}" data-col="${col}" aria-haspopup="dialog" aria-label="${esc(name)}: ${v ? esc(v) + "%" : "לא נבחר"}">${v ? esc(v) : "בחירה"}</button>`;
-}
 function num(path, ph, label){
   const v = getPath(cur, path) || "";
   return `<label class="fld" for="f-${path}"><span>${esc(label)}</span><input type="text" inputmode="decimal" id="f-${path}" data-path="${path}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
@@ -1567,8 +1537,8 @@ function renderEdit(){
 
   // ו
   h += `<section class="card"><h2><span class="letter">ו</span>יסודות</h2>
-    <div class="note" style="margin-top:0">כמה מכל יסוד, באחוזים. לחצו על התיבה וגללו את הגלגל. הסכום צריך להגיע ל-100%.</div>
-    <div class="elems-ed">${ELEMENTS.map(([k,name,col]) => `<div class="el-row"><span class="el-sw" style="background:${col}"></span><span class="el-name">${name}</span>${pctBtn(`general.${k}`, name, col)}<span class="el-pc">%</span></div>`).join("")}</div>
+    <div class="note" style="margin-top:0">כמה מכל יסוד, באחוזים. הסכום צריך להגיע ל-100%.</div>
+    <div class="elems-ed">${ELEMENTS.map(([k,name,col]) => `<div class="el-row"><span class="el-sw" style="background:${col}"></span><span class="el-name">${name}</span>${combo(`general.${k}`,"","pct")}<span class="el-pc">%</span></div>`).join("")}</div>
     <div id="elLive">${elLive(c.general)}</div></section>`;
 
   // ז
@@ -1678,63 +1648,6 @@ $("#edit").addEventListener("click", e => {
   }
   touch(); renderEdit();
 });
-
-/* ---------- percentage wheel (elements) ---------- */
-const WHEEL_VALS = Array.from({length:20}, (_,i) => String((i+1)*5));   // 5, 10 ... 100
-const WHEEL_ROW = 44;
-let wheelBtn = null, wheelTimer = 0;
-function wheelEl(){
-  let b = $("#wheelBack"); if (b) return b;
-  b = document.createElement("div"); b.id = "wheelBack"; b.className = "wheel-back"; b.hidden = true;
-  b.innerHTML = `<div class="wheel-sheet" role="dialog" aria-modal="true" aria-labelledby="wheelTitle">
-    <div class="wheel-head"><button type="button" class="wh-cancel" data-wh="cancel">ביטול</button><h2 id="wheelTitle"></h2><button type="button" class="wh-ok" data-wh="ok">אישור</button></div>
-    <div class="wheel-box"><div class="wheel-band"></div><div class="wheel" tabindex="0" role="listbox" aria-label="אחוזים"><ul>${WHEEL_VALS.map(v => `<li role="option" data-v="${v}">${v}%</li>`).join("")}</ul></div></div>
-    <div class="wheel-foot"><span class="wheel-tot" id="wheelTot"></span><button type="button" class="wh-clear" data-wh="clear">ניקוי</button></div></div>`;
-  document.body.appendChild(b);
-  const w = b.querySelector(".wheel");
-  w.addEventListener("scroll", () => { wheelMark(); clearTimeout(wheelTimer); wheelTimer = setTimeout(wheelMark, 80); });
-  w.addEventListener("click", e => { const li = e.target.closest("li"); if (li) w.scrollTo({top: WHEEL_VALS.indexOf(li.dataset.v) * WHEEL_ROW, behavior:"smooth"}); });
-  w.addEventListener("keydown", e => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); w.scrollTo({top: (wheelIndex() + (e.key === "ArrowDown" ? 1 : -1)) * WHEEL_ROW, behavior:"smooth"}); }
-    else if (e.key === "Enter"){ e.preventDefault(); wheelClose("ok"); }
-  });
-  b.addEventListener("click", e => { const a = e.target.closest("[data-wh]"); if (a) wheelClose(a.dataset.wh); else if (e.target === b) wheelClose("cancel"); });
-  b.addEventListener("keydown", e => { if (e.key === "Escape") wheelClose("cancel"); });
-  return b;
-}
-function wheelIndex(){ const w = $("#wheelBack .wheel"); return Math.max(0, Math.min(WHEEL_VALS.length - 1, Math.round(w.scrollTop / WHEEL_ROW))); }
-function wheelMark(){
-  const i = wheelIndex();
-  $("#wheelBack").querySelectorAll(".wheel li").forEach((li, j) => { li.classList.toggle("sel", i === j); li.setAttribute("aria-selected", i === j ? "true" : "false"); });
-  // live total: what the sum would be with this value
-  const g = Object.assign({}, cur.general, {[wheelBtn.dataset.wheel.split(".")[1]]: WHEEL_VALS[i]});
-  const tot = elTotal(g), t = $("#wheelTot");
-  t.className = "wheel-tot" + (tot === 100 ? " ok" : tot > 100 ? " bad" : "");
-  t.textContent = `סה״כ ${Math.round(tot*10)/10}%` + (tot === 100 ? " ✓" : tot < 100 ? ` · חסרים ${Math.round((100-tot)*10)/10}%` : ` · עודף ${Math.round((tot-100)*10)/10}%`);
-}
-function wheelOpen(btn){
-  wheelBtn = btn; const b = wheelEl();
-  $("#wheelTitle").innerHTML = `<span class="el-sw" style="background:${btn.dataset.col}"></span>${esc(btn.dataset.name)}`;
-  b.hidden = false;
-  const v = +String(getPath(cur, btn.dataset.wheel) || "").trim();
-  // start at the saved value (nearest step), otherwise at 25
-  const i = v > 0 ? Math.max(0, Math.min(19, Math.round(v / 5) - 1)) : 4;
-  const w = b.querySelector(".wheel"); w.scrollTop = i * WHEEL_ROW; wheelMark(); w.focus({preventScroll:true});
-}
-function wheelClose(how){
-  const b = $("#wheelBack"); if (!b || b.hidden) return;
-  const btn = wheelBtn, picked = WHEEL_VALS[wheelIndex()];   // read before hiding: a hidden list scrolls back to 0
-  b.hidden = true; wheelBtn = null;
-  if (how === "ok" || how === "clear"){
-    const v = how === "ok" ? picked : "";
-    setPath(cur, btn.dataset.wheel, v); touch();
-    btn.textContent = v || "בחירה"; btn.classList.toggle("empty", !v);
-    btn.setAttribute("aria-label", `${btn.dataset.name}: ${v ? v + "%" : "לא נבחר"}`);
-    const el = $("#elLive"); if (el) el.innerHTML = elLive(cur.general);
-  }
-  btn.focus({preventScroll:true});
-}
-$("#edit").addEventListener("click", e => { const b = e.target.closest("[data-wheel]"); if (b){ e.preventDefault(); wheelOpen(b); } });
 
 /* ---------- number pick lists ---------- */
 const digits = s => String(s).replace(/[^0-9]/g, "");
@@ -2257,6 +2170,9 @@ const STD_RANGES = [
   [["crp","creactiveprotein"], /mg\/l/, "0-5"],
   [["ft4","freet4","t4free"], /pmol\/l/, "12-22"],
   [["neut%","neutrophils%","neutrophils"], /%/, "40-75"],
+  [["mono%","monocytes%","monocytes"], /%/, "2-10"],
+  [["eos%","eosinophils%","eosinophils"], /%/, "0-6"],
+  [["baso%","basophils%","basophils"], /%/, "0-2"],
   [["lym%","lymph%","lymphocytes%","lymphocytes"], /%/, "20-45"],
   // protein electrophoresis (Clalit online printouts draw these ranges as pictures)
   [["albumin%","albuminelectrophoresis"], /%/, "55.8-66.1"],
@@ -2439,12 +2355,41 @@ function getOcrWorker(){
 // Hebrew is added only when the English pass finds no table (a report with Hebrew test names).
 async function ocrPass(cv, langs){
   const w = await getOcrWorker();
-  if (w.langs !== langs){ await w.reinitialize(langs, 1); await w.setParameters({preserve_interword_spaces: "1"}); w.langs = langs; }
+  if (w.langs !== langs){ await w.reinitialize(langs, 1); w.langs = langs; }
+  // "sparse text": every word is found on its own and the table rows are put together here.
+  // Reading the page as lines lost whole rows of Clalit screenshots (user's report, Dec 2026).
+  await w.setParameters({preserve_interword_spaces: "1", tessedit_pageseg_mode: "11"});
   const {data} = await w.recognize(cv, {}, {text: true, blocks: true});
-  const rows = ocrRows(data);
-  const found = cleanLabs(rows.map(c => labFromCells(c.map(ocrCell))).filter(Boolean)).map(fixOcrRow).filter(Boolean);
+  const rows = ocrRows(data).map(c => c.map(ocrCell).flatMap(splitValUnit));
+  const found = cleanLabs(rows.map(c => { const r = ocrLab(c); if (r) r.cells = c.length; return r; }).filter(Boolean)).map(fixOcrRow).filter(Boolean).map(r => { delete r.cells; return r; });
   addNoteRanges(found, rows);
   return {rows, found};
+}
+// a result written as a word (urine strips: NEG, NORMAL, TRACE, ++)
+const TEXT_VAL = /^\.?(neg(ative)?|pos(itive)?|normal|trace|nil|absent|present|not\s+detected|detected|\+{1,4})\.?$/i;
+// "0 RBC/microl.": a number with a unit the list does not know
+const splitValUnit = c => { const m = c.match(/^([<>]?\d+(?:\.\d+)?)\s+([A-Za-zµ]+\/[A-Za-z.]+)$/); return m ? [m[1], m[2]] : [c]; };
+function ocrLab(cells){
+  let r = labFromCells(cells);
+  if (!r){
+    const i = cells.findIndex(c => TEXT_VAL.test(c.trim()));
+    const name = cells.slice(0, Math.max(0, i)).find(c => /[A-Za-z\u05d0-\u05ea]{2}/.test(c) && !TEXT_VAL.test(c));
+    if (i < 0 || !name) return null;
+    return {name, value: cells[i].replace(/^\.|\.$/g, "").toUpperCase(), unit: "", range: ""};
+  }
+  // Clalit draws the range as a bar with its two ends printed beside it: the two plain numbers after the result
+  if (!has(r.range)){
+    const vi = cells.findIndex(c => c.includes(r.value));
+    const nums = cells.slice(vi + 1).filter(c => /^\d+(?:\.\d+)?$/.test(c.trim())).map(Number);
+    if (nums.length >= 2){
+      const lo = Math.min(nums[0], nums[nums.length - 1]), hi = Math.max(nums[0], nums[nums.length - 1]);
+      if (hi > lo) r.range = `${lo}-${hi}`;
+      // a range that does not even touch the usual one was misread (a lost decimal point): leave it to the usual range
+      const st = parseRange(stdRange(r, cur.general && cur.general.sex));
+      if (st && st.lo !== null && st.hi !== null && (hi < st.lo || lo > st.hi)) r.range = "";
+    }
+  }
+  return r;
 }
 // common test names, to set right a name read with one wrong letter ("WCHC", "pT")
 const LAB_NAMES = ["WBC","RBC","HB","HGB","HCT","MCV","MCH","MCHC","RDW","PLT","MPV","NEUT","LYMPH","MONO","EOS","BASO","LUC",
@@ -2458,7 +2403,9 @@ function editDist(a, b){
   return d[a.length][b.length];
 }
 // a unit read glued to its number, or with "µ" as "p" ("279K/pl", "91.2fL", "4.10M/pl"): split and set right
-const ocrCell = c => c.replace(/^(\d+(?:\.\d+)?)9\/[dl4][lI14]*$/, "$1 g/dl").replace(/([KkMm])\/[pu]?[lI1|]\b/g, "$1/µl").replace(/\bg\/d[lI1]?(?![a-z])/g, "g/dl")
+const ocrCell = c => c.replace(/(^|\d|\s)([KM])\s?(?:\/\s?[piuµy]?|[iy]|\/)[lI1|]\.?(?=\s|$)/g, "$1$2/µl").replace(/^([KM])[\/iy]{0,2}[piuµy][lI1|]\.?$/, "$1/µl")
+  // a decimal point read as a space or a slash in a short number ("11 8", "54/7")
+  .replace(/^(\d{1,3})[ \/](\d{1,2})$/, "$1.$2").replace(/\bpg\/d[lL]\b/g, "µg/dL").replace(/\bg\/d[lIL1]{1,2}\b/g, "g/dl").replace(/^(\d+(?:\.\d+)?)9\/[dl4][lI14]*$/, "$1 g/dl").replace(/([KkMm])\/[pu]?[lI1|]\b/g, "$1/µl").replace(/\bg\/d[lI1]?(?![a-z])/g, "g/dl")
   .replace(/^(\d+(?:\.\d+)?)\s*(f[lL.]?|pg|%)$/, (m, n, u) => n + " " + (u[0] === "f" ? "fL" : u))
   .replace(/^(\d+(?:\.\d+)?)\s*([KkMm]\/µl)$/, "$1 $2");
 function fixOcrRow(r){
@@ -2466,13 +2413,20 @@ function fixOcrRow(r){
   if (/^[A-Za-z0-9]{1,12}$/.test(name)){
     const up = name.toUpperCase();
     if (!LAB_NAMES.includes(up)){
-      const near = LAB_NAMES.filter(n => editDist(up, n) <= (n.length <= 3 ? 1 : 2) && Math.abs(n.length - up.length) <= 1);
-      if (near.length === 1) name = near[0];
+      // the closest common name, when only one is that close ("ROW" is RDW, not IRON)
+      const near = LAB_NAMES.map(n => [n, editDist(up, n)]).filter(([n, d]) => d <= (n.length <= 3 ? 1 : 2) && Math.abs(n.length - up.length) <= 1);
+      const best = Math.min(...near.map(x => x[1])), top = near.filter(x => x[1] === best);
+      if (top.length === 1) name = top[0][0];
     }
   }
   // a short name that cannot be read, beside a result in fL: the platelet volume (about 10) or the red cell volume (about 90)
   const unit0 = String(r.unit || "");
   if (!LAB_NAMES.includes(name.toUpperCase()) && /^[A-Za-z]{2,5}$/.test(name) && /^f[lL]$/.test(unit0)){ const v = labNum(r.value); if (v < 25) name = "MPV"; else if (v > 50) name = "MCV"; }
+  // a line of a Hebrew header read as English: many cells, no unit, no range, a name that is no test
+  if (r.cells > 5 && !has(r.unit) && !has(r.range) && !LAB_NAMES.includes(name.toUpperCase())) return null;
+  // words from a Hebrew header read as English ("ouayp'd", "ow"): not a test
+  if (/['’,;]/.test(name) && !has(r.unit)) return null;
+  if (/^[a-z]{1,3}$/.test(name) && !LAB_NAMES.includes(name.toUpperCase())) return null;
   // a name with fewer than two letters is not a test name
   if ((name.match(/[A-Za-z\u05d0-\u05ea]/g) || []).length < 2) return null;
   // "µ" read as "p" or "u" ("M/pl", "K/ul"), "dl" read as "d"
@@ -2490,6 +2444,9 @@ async function ocrCanvas(src){
   const n = a.length / 4; let lo = 0, hi = 255, c = 0;
   while (lo < 255 && (c += hist[lo]) < n * 0.01) lo++;
   c = 0; while (hi > 0 && (c += hist[hi]) < n * 0.01) hi--;
+  // a screenshot (mostly white paper): pale grey print, such as Clalit's range numbers, is made dark enough to read
+  let mid = 0; for (c = 0; mid < 255 && (c += hist[mid]) < n * 0.5; mid++);
+  if (mid >= 235 && hi - lo > 60) lo = Math.max(lo, 150);
   const sc = hi > lo ? 255 / (hi - lo) : 1;
   for (let i = 0; i < a.length; i += 4){ const g = Math.max(0, Math.min(255, (a[i] - lo) * sc)); a[i] = a[i+1] = a[i+2] = g; }
   ctx.putImageData(d, 0, 0);
@@ -2500,12 +2457,13 @@ function ocrRows(data){
   const lines = [];
   for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []){
     const ws = (l.words || []).map(w => ({s: w.text.replace(BIDI_RE, "").trim(), x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1})).filter(w => w.s && !/^[|\[\]{}_—–-]+$/.test(w.s));
-    if (ws.length) lines.push({y0: l.bbox.y0, y1: l.bbox.y1, ws});
+    if (ws.length) lines.push({y0: Math.min(...ws.map(w => w.y0)), y1: Math.max(...ws.map(w => w.y1)), ws});
   }
   lines.sort((a, b) => a.y0 - b.y0);
   const rows = [];
   for (const l of lines){
-    const r = rows.find(r => Math.min(r.y1, l.y1) - Math.max(r.y0, l.y0) > 0.5 * Math.min(r.y1 - r.y0, l.y1 - l.y0));
+    // words read one by one: those that share at least a third of their height sit on one table row
+    const r = rows.find(r => Math.min(r.y1, l.y1) - Math.max(r.y0, l.y0) > 0.33 * Math.min(r.y1 - r.y0, l.y1 - l.y0));
     if (r){ r.ws.push(...l.ws); r.y0 = Math.min(r.y0, l.y0); r.y1 = Math.max(r.y1, l.y1); } else rows.push({...l, ws: [...l.ws]});
   }
   return rows.map(r => {
@@ -2513,6 +2471,13 @@ function ocrRows(data){
     const ws = r.ws.sort((a, b) => b.x1 - a.x1), groups = [];   // right to left, the way the table is read
     for (const w of ws){ const g = groups[groups.length - 1];
       if (g && g[g.length - 1].x0 - w.x1 < h * 1.1) g.push(w); else groups.push([w]); }
+    // a Latin name split at a wide space ("GLUCOSE -   U STRIP"): one cell again
+    for (let i = groups.length - 1; i > 0; i--){
+      const a = groups[i - 1], b = groups[i], ta = a.map(w => w.s).join(" "), tb = b.map(w => w.s).join(" ");
+      if (/^[A-Za-z][A-Za-z ()\-.]*$/.test(ta) && /^[A-Za-z(][A-Za-z ()\-.]*$/.test(tb) && !TEXT_VAL.test(ta) && !TEXT_VAL.test(tb) && a[a.length - 1].x0 - b[0].x1 < h * 4){
+        groups.splice(i - 1, 2, [...a, ...b]);
+      }
+    }
     // inside one cell, English words read left to right
     return groups.map(g => (/[\u05d0-\u05ea]/.test(g.map(w => w.s).join("")) ? g : [...g].reverse()).map(w => w.s).join(" "))
       .map(c => fixHebrew(c.replace(/(\d),(\d)/g, "$1.$2")))
