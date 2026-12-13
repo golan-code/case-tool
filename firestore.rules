@@ -3,9 +3,9 @@ rules_version = '2';
 // גישה לכלי הצגת מקרה. תיקי המטופלים לא מגיעים לכאן לעולם: הם נשמרים רק בדפדפן של כל משתמש.
 // אותו מהלך כמו באפליקציית צמחי המרפא:
 // - invites/*  קישורים אישיים. מזהה המסמך הוא הקוד עצמו. האדמין מנהל. לכל קוד רשום Gmail (email).
-//              הקוד פעיל בכל רגע במכשיר אחד (משתמש אנונימי = מכשיר). כדי לתפוס קוד, המכשיר צריך
-//              הוכחה שבעל ה-Gmail הרשום התחבר בו (bindings). מעבר חינם רק ב-30 הדקות הראשונות;
-//              אחר כך מכשיר חדש רק מבקש (pending), והאדמין מאשר. ניסיון עם Gmail אחר נרשם (wrongEmail).
+//              לכל קוד רשימת מכשירים (משתמש אנונימי = מכשיר), עד maxDevices (ברירת מחדל 2). כדי להירשם, המכשיר צריך
+//              הוכחה שבעל ה-Gmail הרשום התחבר בו (bindings). כשהרשימה מלאה, מכשיר חדש רק מבקש (pending),
+//              והאדמין מאשר. מכשיר שנרשם לפני פחות מ-30 דקות אפשר להחליף בחינם (Safari → מסך הבית). ניסיון עם Gmail אחר נרשם (wrongEmail).
 // - bindings/{uid}  הוכחה: חשבון Google (עם המייל שלו) התחבר במכשיר uid.
 // - devices/{uid}  איזה קוד שייך למכשיר.
 // - gate/*  בדיקת גישה בלבד (אין בו מסמכים).
@@ -76,9 +76,18 @@ service cloud.firestore {
     function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
     function devicePath(uid) { return /databases/$(database)/documents/devices/$(uid); }
 
-    // קוד תקף: שייך למכשיר הזה, לא נעול ולא פג תוקף
+    // ---------- מכשירים של קוד ----------
+    // devices: מפה uid → {info, at}. כל מכשיר רשום בנפרד. maxDevices: כמה מכשירים מותר (ברירת מחדל 2).
+    // deviceUid: השדה הישן (מכשיר אחד), נשאר תקף עד שדף הניהול ממיר אותו לרשימה.
+    function devs(d) { return d.get('devices', {}); }
+    function maxOf(d) { return d.get('maxDevices', 2); }
+    function myDevice(d) {
+      return request.auth.uid in devs(d) || d.get('deviceUid', null) == request.auth.uid;
+    }
+
+    // קוד תקף: המכשיר הזה רשום בו, לא נעול ולא פג תוקף
     function inviteOk(inv) {
-      return inv.deviceUid == request.auth.uid
+      return myDevice(inv)
         && inv.locked == false
         && inv.expiresAt > request.time;
     }
@@ -94,6 +103,9 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
+    // אילו מכשירים השתנו ברשימה
+    function devChanges() { return devs(request.resource.data).diff(devs(resource.data)).affectedKeys(); }
+
     // ---------- בדיקת גישה ----------
     // האפליקציה קוראת את gate/check (המסמך לא צריך להתקיים): מצליח רק לאדמין או למכשיר עם קישור תקף
     match /gate/{id} {
@@ -108,63 +120,68 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
 
       allow update: if isAdmin()
-        || claimFresh(code) || freeMove(code) || requestDevice() || wrongAttempt()
-        // עדכון "כניסה אחרונה" על ידי המכשיר שמחזיק בקוד
+        || addDevice(code) || moveDevice(code) || leaveDevice() || requestDevice() || wrongAttempt()
+        // עדכון "כניסה אחרונה" על ידי מכשיר רשום
         || (signedIn()
-            && resource.data.deviceUid == request.auth.uid
+            && myDevice(resource.data)
             && onlyChanged(['lastSeen'])
             && request.resource.data.lastSeen == request.time);
     }
 
-    // תנאים משותפים לכל תפיסה/העברה של קוד אל המכשיר הזה
+    // תנאים משותפים להוספת המכשיר הזה לרשימה
     function takeOk(code) {
       return signedIn()
         && resource.data.locked == false
         && resource.data.expiresAt > request.time
-        && request.resource.data.deviceUid == request.auth.uid
+        && !myDevice(resource.data)
         && request.resource.data.lastSeen == request.time
         && bound(resource.data)
-        && getAfter(devicePath(request.auth.uid)).data.code == code;
+        && getAfter(devicePath(request.auth.uid)).data.code == code
+        && entryOk();
     }
 
-    // תיאור קצר של המכשיר (iPhone · Safari), להצגה בדף הניהול
-    function infoOk() {
-      return !('deviceInfo' in request.resource.data)
-        || request.resource.data.deviceInfo == null
-        || (request.resource.data.deviceInfo is string && request.resource.data.deviceInfo.size() <= 120);
+    // הרשומה של המכשיר: תיאור קצר (iPhone · Safari) וזמן הרישום
+    function entryOk() {
+      return devs(request.resource.data)[request.auth.uid].keys().hasOnly(['info', 'at'])
+        && devs(request.resource.data)[request.auth.uid].info is string
+        && devs(request.resource.data)[request.auth.uid].info.size() <= 120
+        && devs(request.resource.data)[request.auth.uid].at == request.time;
     }
 
-    function inFreeWindow() {
-      return resource.data.claimedAt is timestamp
-        && request.time < resource.data.claimedAt + duration.value(30, 'm');
+    // מכשיר נוסף, כל עוד יש מקום ברשימה
+    function addDevice(code) {
+      return takeOk(code)
+        && onlyChanged(['devices', 'lastSeen'])
+        && devChanges() == [request.auth.uid].toSet()
+        && devs(request.resource.data).size() <= maxOf(resource.data);
     }
 
-    // כניסה ראשונה (או אחרי "איפוס מכשיר"): פותחת חלון של 30 דקות למעבר חינם
-    function claimFresh(code) {
-      return resource.data.deviceUid == null
-        && takeOk(code)
-        && onlyChanged(['deviceUid', 'claimedAt', 'lastSeen', 'deviceInfo'])
-        && infoOk()
-        && request.resource.data.claimedAt == request.time;
+    // מעבר חינם: מחליף מכשיר שנרשם ב-30 הדקות האחרונות (למשל מ-Safari לאייקון במסך הבית באייפון)
+    function moveDevice(code) {
+      return takeOk(code)
+        && onlyChanged(['devices', 'lastSeen', 'movedFrom'])
+        && request.resource.data.movedFrom is string
+        && request.resource.data.movedFrom in devs(resource.data)
+        && !(request.resource.data.movedFrom in devs(request.resource.data))
+        && devChanges() == [request.auth.uid, request.resource.data.movedFrom].toSet()
+        && request.time < devs(resource.data)[request.resource.data.movedFrom].at + duration.value(30, 'm');
     }
 
-    // מעבר חינם בתוך החלון (למשל מ-Safari לאפליקציה המותקנת באייפון)
-    function freeMove(code) {
-      return resource.data.deviceUid != null
-        && resource.data.deviceUid != request.auth.uid
-        && inFreeWindow()
-        && takeOk(code)
-        && onlyChanged(['deviceUid', 'lastSeen', 'deviceInfo'])
-        && infoOk();
+    // המכשיר מוריד את עצמו מהרשימה (ביציאה עם מחיקה, במחשב משותף)
+    function leaveDevice() {
+      return signedIn()
+        && request.auth.uid in devs(resource.data)
+        && onlyChanged(['devices'])
+        && devChanges() == [request.auth.uid].toSet()
+        && !(request.auth.uid in devs(request.resource.data));
     }
 
-    // מכשיר חדש אחרי החלון: רק בקשה לאישור האדמין (לא מקבל גישה)
+    // מכשיר חדש כשהרשימה מלאה: רק בקשה לאישור האדמין (לא מקבל גישה)
     function requestDevice() {
       return signedIn()
         && resource.data.locked == false
         && resource.data.expiresAt > request.time
-        && resource.data.deviceUid != null
-        && resource.data.deviceUid != request.auth.uid
+        && !myDevice(resource.data)
         && bound(resource.data)
         && onlyChanged(['pendingUid', 'pendingAt', 'pendingInfo'])
         && request.resource.data.pendingUid == request.auth.uid
@@ -203,7 +220,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['code', 'at'])
         && request.resource.data.code is string
         && request.resource.data.at == request.time
-        && getAfter(invitePath(request.resource.data.code)).data.deviceUid == uid;
+        && uid in getAfter(invitePath(request.resource.data.code)).data.get('devices', {});
       allow delete: if isAdmin();
       // אישור מכשיר חדש ע"י האדמין
       allow create, update: if isAdmin()

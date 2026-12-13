@@ -496,8 +496,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 (function(){
   // Entry to the tool: the same flow as the herbs app.
   // - A user opens a personal link (?invite=CODE). The device becomes an anonymous Firebase user, and proves with
-  //   Google that it belongs to the Gmail written on the code. The code then locks to this device. In the first
-  //   30 minutes it may move freely (e.g. Safari -> home-screen icon); later a new device only asks, and the admin approves.
+  //   Google that it belongs to the Gmail written on the code. The device then joins the user's list of devices,
+  //   up to maxDevices (2 unless the admin changes it). A device of the same kind registered in the last 30 minutes
+  //   may be replaced for free (Safari -> home-screen icon); when the list is full a new device only asks, and the admin approves.
   // - The admin signs in with Google (recognised by the security rules), and manages users in admin.html.
   // - Old accounts with email + password (Firestore "allowed") still work for now.
   // The real lock is in firestore.rules; this screen only runs the flow and explains it.
@@ -595,7 +596,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   // "Add to Home Screen" keeps the page address only without a manifest (see the manifest script in <head>).
   function iosKeepCode(code){ var m = document.querySelector("link[rel=manifest]"); if (m) m.remove(); setUrlCode(code); }
   function ended(d){ return d.locked || !d.expiresAt || d.expiresAt.toMillis() <= Date.now(); }
-  function inFree(d){ return d.claimedAt && Date.now() < d.claimedAt.toMillis() + FREE_MS; }
+  function devList(d){ return d.devices || {}; }
+  function isMine(d, uid){ return !!devList(d)[uid] || d.deviceUid === uid; }   // deviceUid: the old single-device format
+  // a device of the same kind (iPhone, Mac…) registered in the last 30 minutes: its place may be taken for free
+  // (on iPhone, Safari and the home-screen icon count as two devices)
+  function freePlace(d){
+    var os = deviceInfo().split(" · ")[0], l = devList(d);
+    return Object.keys(l).filter(function(k){ var e = l[k];
+      return e && e.at && Date.now() < e.at.toMillis() + FREE_MS && String(e.info || "").split(" · ")[0] === os; })[0] || "";
+  }
   function canEnter(){ return db.collection("gate").doc("check").get(); }   // allowed only for the admin or a valid device
 
   // ---------- admin (Google) ----------
@@ -647,9 +656,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   }
 
   // ---------- personal link ----------
-  function take(uid, code, fresh){
-    var b = db.batch(), ts = firebase.firestore.FieldValue.serverTimestamp();
-    b.update(db.collection("invites").doc(code), fresh ? {deviceUid: uid, claimedAt: ts, lastSeen: ts, deviceInfo: deviceInfo()} : {deviceUid: uid, lastSeen: ts, deviceInfo: deviceInfo()});
+  // adds this device to the user's list of devices; from = a device registered in the last 30 minutes whose place it takes
+  function take(uid, code, from){
+    var b = db.batch(), FV = firebase.firestore.FieldValue, ts = FV.serverTimestamp(), upd = {lastSeen: ts};
+    upd["devices." + uid] = {info: deviceInfo(), at: ts};
+    if (from){ upd["devices." + from] = FV.delete(); upd.movedFrom = from; }
+    b.update(db.collection("invites").doc(code), upd);
     b.set(db.collection("devices").doc(uid), {code: code, at: ts});
     return b.commit();
   }
@@ -678,8 +690,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     o = o || {};
     var T = {
       ended: ["הגישה הסתיימה", "תוקף הגישה שלך הסתיים או שהיא נעולה כרגע. התיקים שבמכשיר נשארים שמורים.", "תוקף הגישה שלי הסתיים"],
-      pending: ["ממתין לאישור", "זה מכשיר חדש. נשלחה בקשה לגולן, ואחרי האישור הכלי ייפתח כאן (ויפסיק לעבוד במכשיר הקודם).", "החלפתי מכשיר, אפשר לאשר?"],
-      replaced: ["הגישה הועברה למכשיר אחר", "הקישור פעיל עכשיו במכשיר אחר. אם רוצים לעבוד דווקא במכשיר הזה, אפשר לבקש להחזיר את הגישה לכאן.", ""],
+      pending: ["ממתין לאישור", "זה מכשיר חדש, ונשלחה בקשה לגולן לאשר אותו. אחרי האישור הכלי ייפתח כאן.", "נכנסתי ממכשיר חדש, אפשר לאשר?"],
+      replaced: ["המכשיר הזה הוסר", "המכשיר הזה כבר לא ברשימת המכשירים שלך. אם רוצים לעבוד בו שוב, אפשר לבקש מגולן להחזיר אותו.", ""],
       noemail: ["הקישור צריך עדכון", "הקישור הזה עוד לא מחובר לחשבון Google. אפשר לבקש מגולן לעדכן אותו.", "הקישור שלי צריך עדכון לחשבון Google"],
       invalid: ["הקישור לא פעיל", "הקישור לא קיים או שבוטל. אפשר לבקש קישור חדש.", "הקישור שלי לא פעיל"],
       error: ["משהו השתבש", "בדקו את החיבור לאינטרנט ונסו שוב.", ""]
@@ -707,7 +719,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
             return ref.get().then(function(s2){ blocked(s2.exists && ended(s2.data()) ? "ended" : "invalid", {name: name}); });
           });
         };
-        if (d.deviceUid === uid){
+        if (isMine(d, uid)){
           if (!d.lastSeen || Date.now() - d.lastSeen.toMillis() > 10 * 60e3)
             ref.update({lastSeen: firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});
           return ok();
@@ -720,7 +732,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
             var screen = function(wrong){
               ui("google", {title: wrong ? "החשבון הזה לא מורשה" : "שלום " + name,
                 body: wrong ? "הקישור הזה שייך לחשבון Google אחר. אם התחברתם בטעות, נסו שוב עם החשבון הנכון."
-                  : "כדי להיכנס, התחברו עם חשבון ה-Google שנרשם עבורכם. הגישה ננעלת למכשיר הזה.",
+                  : "כדי להיכנס, התחברו עם חשבון ה-Google שנרשם עבורכם. המכשיר הזה יירשם ברשימת המכשירים שלכם.",
                 hint: wrong || mask(email), btn: wrong ? "ניסיון עם חשבון אחר" : "כניסה עם Google", admin: true,
                 ask: wrong ? "אני לא מצליח להיכנס עם חשבון ה-Google שלי" : "", name: name,
                 act: function(){
@@ -736,13 +748,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
             };
             return screen("");
           }
-          if (!d.deviceUid) return take(uid, code, true).then(ok);
-          if (inFree(d)) return take(uid, code, false).then(ok);
           var request = function(){ return ref.update({pendingUid: uid, pendingAt: firebase.firestore.FieldValue.serverTimestamp(), pendingInfo: deviceInfo()}); };
           if (d.pendingUid === uid) return blocked("pending", {name: name});
-          // a device that had access and lost it does not ask by itself (no ping-pong after an approval), only on a click
+          // a device that was on the list and was removed (by the admin, or replaced) does not come back or ask by itself,
+          // only on a click. "Reset devices" in the admin page clears this, so those devices register again.
           return db.collection("devices").doc(uid).get().catch(function(){ return null; }).then(function(m){
             if (m && m.exists && m.data().code === code) return blocked("replaced", {name: name, request: request});
+            var used = Object.keys(devList(d)).length + (d.deviceUid ? 1 : 0), from = freePlace(d);
+            if (from) return take(uid, code, from).then(ok);
+            if (used < (d.maxDevices || 2)) return take(uid, code, "").then(ok);
             return request().catch(function(){}).then(function(){ blocked("pending", {name: name}); });
           });
         });
@@ -797,8 +811,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   window.caseToolSignOut = function(keepAccess){
     var u = auth && auth.currentUser;
     if (keepAccess && u && u.isAnonymous){ ls(OUT_KEY, "1"); return Promise.resolve(); }
+    var code = ls(CODE_KEY);
     ls(CODE_KEY, ""); ls(OUT_KEY, ""); ls(KEY, "");
-    return auth ? auth.signOut() : Promise.resolve();
+    if (!auth) return Promise.resolve();
+    // a device that wipes itself also frees its place in the user's list of devices
+    var leave = Promise.resolve();
+    if (u && u.isAnonymous && code){
+      var upd = {}; upd["devices." + u.uid] = firebase.firestore.FieldValue.delete();
+      leave = db.collection("invites").doc(code).update(upd).catch(function(){});
+    }
+    return leave.then(function(){ return auth.signOut(); });
   };
 })();
 </script>
