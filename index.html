@@ -198,7 +198,12 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 @media (max-width:560px){.paper{padding:18px 14px}}
 
 
-/* ---------- lesson summary (step ח) ---------- */
+/* ---------- therapist's interpretation (foldable box at the end of step א) ---------- */
+.lesson > summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--green-soft)}
+.lesson > summary::-webkit-details-marker{display:none}
+.lesson > summary::after{content:"▾";margin-inline-start:auto;color:var(--green)}
+.lesson[open] > summary::after{content:"▴"}
+.lesson .ls-t{font-weight:700;color:var(--green);font-size:16px}.lesson .ls-s{font-size:13px;color:var(--muted)}
 .ly{border-right:4px solid var(--ly, var(--green));padding-right:10px}
 .ly-root{--ly:#8a6538}.ly-trunk{--ly:#2f7a55}.ly-branches{--ly:#c49a1c}
 .ly .lt small{font-weight:400;color:var(--muted);font-size:13px}
@@ -475,7 +480,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
       <button class="btn" type="button" id="backToEdit">חזרה לעריכה</button>
       <button class="btn primary" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
       <button class="btn" type="button" id="teachBtn" aria-pressed="false">הפקה ללימוד</button>
-      <label class="part-pick">מה במסמך:<select id="docPart"><option value="all">הכל</option><option value="prep">רק ההכנה לשיעור</option><option value="lesson">רק סיכום השיעור</option></select></label>
+      <label class="part-pick">מה במסמך:<select id="docPart"><option value="all">הכל</option><option value="prep">רק ההכנה לשיעור</option><option value="lesson">רק הפענוח</option></select></label>
       <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
       <span class="tip">במחשב: בחלון ההדפסה בחרו "שמירה כ-PDF". באייפון: הדפסה ← כפתור השיתוף ← שמירה בקבצים.</span>
     </div>
@@ -1439,7 +1444,7 @@ function renderEdit(){
       <div class="note warn" style="margin:0 0 10px">צילום פנים מזהה את המטופל. מצלמים רק בהסכמתו, ועדיף לחתוך את התמונה כך שהפנים לא יזוהו (למשל רק אזור העור הרלוונטי).</div>
       <div class="pgrid">${c.mainPhotos.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`mainPhotos.${i}`,"set","צילום או בחירת תמונה")}</label><input type="text" data-path="mainPhotos.${i}.label" value="${esc(p.label)}" aria-label="שם התמונה">${tools(`mainPhotos.${i}`,{move:false})}</div>`).join("")}</div>
       <div class="adders"><button type="button" class="btn small" data-act="add-main-photo">+ עוד תמונה</button></div>
-    </div></section>`;
+    </div>${lessonBlock(c)}</section>`;
 
   // ב
   h += `<section class="card"><h2><span class="letter">ב</span>מטרות הטיפול (לפי סדר חשיבות)</h2>
@@ -1491,9 +1496,6 @@ function renderEdit(){
     ${c.labs.rows.map((r,i)=>`${!r.date && i > 0 && c.labs.rows[i-1].date ? `<div class="lab-date">בדיקות נוספות</div>` : ""}${r.date && (i === 0 || c.labs.rows[i-1].date !== r.date) ? `<div class="lab-date"><label>בדיקות מתאריך<input type="text" inputmode="numeric" data-labdate="${esc(r.date)}" value="${esc(r.date)}" aria-label="תאריך הבדיקות"></label></div>` : ""}<div class="lab-row">${inp(`labs.rows.${i}.name`,"בדיקה")}${inp(`labs.rows.${i}.value`,"תוצאה")}${inp(`labs.rows.${i}.unit`,"יחידות")}${inp(`labs.rows.${i}.range`,"טווח תקין")}${tools(`labs.rows.${i}`,{move:false})}</div>`).join("")}
     <div class="adders"><button type="button" class="btn small" data-act="add-lab">+ הוספת ערך</button></div>
     ${photosBlock("labs.photos","כיתוב")}</section>`;
-
-  // ח
-  h += lessonBlock(c);
 
   h += `<div class="bottom-bar">
       <button type="button" class="btn primary" data-act="preview">תצוגה מקדימה ו-PDF</button>
@@ -1720,11 +1722,13 @@ function lessonLayer(key, title, q, pickLabel, pickKey){
     ${area(`${P}.tactic`, "", "טקטיקה (לא חובה)")}
     <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו")}</div></div>`;
 }
+let lessonOpen = false;
+document.addEventListener("toggle", e => { if (e.target && e.target.id === "lessonBox") lessonOpen = e.target.open; }, true);
 function lessonBlock(c){
   const l = c.lesson;
   const goals = c.goals.filter(g => has(g.title)).map(g => g.title.trim());
-  return `<section class="card lesson"><h2><span class="letter">ח</span>סיכום השיעור</h2>
-    <div class="note" style="margin-top:0">ממלאים בזמן השיעור. כל שדה לא חובה: מה שנשאר ריק לא יופיע במסמך.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
+  return `<details class="sub lesson" id="lessonBox"${lessonOpen || lessonHas(l) ? " open" : ""}><summary><span class="ls-t">🌳 פענוח הסטאז׳ר/מטפל</span><span class="ls-s">שורש, גזע וענפים · פורמולה · המלצות</span></summary>
+    <div class="note" style="margin-top:8px">הפענוח שלך למקרה (אפשר למלא גם בזמן השיעור). כל שדה לא חובה: מה שנשאר ריק לא יופיע. במסמך הוא מופיע בסוף, אחרי בדיקות המעבדה.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
     ${area("lesson.oneLine", "למשל: אישה בת 42, פסוריאזיס וגלי חום, סטרס ממושך", "המקרה בשורה אחת")}
     ${lessonLayer("root", "שורש", "למה? מקור התהליך", "מערכת שליטה", "l_axis")}
     ${lessonLayer("trunk", "גזע", "איך? טבע התהליך", "איזה גזע", "l_side")}
@@ -1750,7 +1754,7 @@ function lessonBlock(c){
       ${area("lesson.notes.learned", "", "מה למדתי מהמקרה")}
       ${area("lesson.notes.questions", "", "שאלות פתוחות")}
       ${area("lesson.notes.followup", "", "מעקב ופגישה הבאה")}</div>
-  </section>`;
+  </details>`;
 }
 
 /* ---------- picker window (systems, meds) ---------- */
@@ -2328,10 +2332,10 @@ function buildDoc(c, o = {}){
   const now = new Date(), made = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()}`;
   h += `<div class="doc-top">${c.bsd ? `<div class="bsd">בס"ד</div>` : ""}<div class="made">${o.teach ? (o.teach.dates ? "הופק לצורכי לימוד" : `הופק לצורכי לימוד בתאריך ${made}`) : `הופק בתאריך ${made}`}</div></div>`;
   const part = o.part || "all";
-  h += `<h1>${part === "lesson" ? "סיכום השיעור" : "הצגת מקרה"}</h1>`;
+  h += `<h1>${part === "lesson" ? "פענוח הסטאז׳ר/מטפל" : "הצגת מקרה"}</h1>`;
   if (part === "lesson"){
     const ls = lessonDoc(c, true);
-    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא סיכום השיעור (שלב ח).</p>`;
+    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא פענוח הסטאז׳ר/מטפל (בשלב א, בתחתית).</p>`;
     h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
     return h;
   }
@@ -2420,7 +2424,7 @@ function buildDoc(c, o = {}){
   }
 
   // ח
-  if (part === "all"){ const ls = lessonDoc(c, false); if (ls) h += sec("ח", "סיכום השיעור") + `<div class="lesson-doc">${ls}</div>`; }
+  if (part === "all"){ const ls = lessonDoc(c, false); if (ls) h += sec("ח", "פענוח הסטאז׳ר/מטפל") + `<div class="lesson-doc">${ls}</div>`; }
   h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
   return h;
 }
@@ -2565,7 +2569,7 @@ $("#printRoot").addEventListener("click", e => {
 $("#backToEdit").addEventListener("click", ()=>{ renderEdit(); show("edit"); });
 $("#doPrint").addEventListener("click", ()=>{
   const t = document.title;
-  const base = $("#docPart").value === "lesson" ? "סיכום השיעור" : "הצגת מקרה";
+  const base = $("#docPart").value === "lesson" ? "פענוח הסטאז׳ר/מטפל" : "הצגת מקרה";
   document.title = teachOn ? base + " - ללימוד" : base + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
   try{ window.print(); }catch(e){ status("ההדפסה לא זמינה בדפדפן הזה"); }
   setTimeout(()=>{ document.title = t; }, 1000);
@@ -2716,8 +2720,8 @@ window.addEventListener("case-user", e => start(e.detail));
 <script>
 // editor as steps: one section at a time, a clickable step bar on top, back/next below (user request, Dec 2026)
 {
-const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיכום השיעור","סיום ו-PDF"];
-const LET = ["א","ב","ג","ד","ה","ו","ז","ח","✓"];
+const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיום ו-PDF"];
+const LET = ["א","ב","ג","ד","ה","ו","ז","✓"];
 const LAST = STEPS.length - 1;
 const ed = document.getElementById("edit");
 let step = 0, busy = false, fromHome = true;
