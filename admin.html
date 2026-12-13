@@ -64,6 +64,9 @@ dialog .acts{margin-top:14px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font:600 15px var(--sans);color:var(--ink2);cursor:pointer}
 .chips button.on{background:var(--green);color:var(--on-green)}
+.devs{display:flex;flex-direction:column;gap:6px;margin:-4px 0 12px}
+.dev{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:12px;padding:8px 10px}
+.dev b{font-weight:600;font-size:14.5px;display:block}.dev small{color:var(--mute);font-size:13px}
 .wabox{white-space:pre-wrap;background:#dcf8c6;color:#111;border-radius:12px 12px 2px 12px;padding:10px 12px;font-size:14px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -100,7 +103,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const BASE = new URL('./', location.href).href;
 const linkFor = code => BASE + '?invite=' + encodeURIComponent(code);
 const waText = (name, code, email) => `שלום ${name}, זה הקישור האישי שלך לכלי הצגת המקרה:\n${linkFor(code)}\n\n` +
-  `הכניסה עם חשבון ה-Google שלך${email ? ` (${email})` : ''}. הגישה ננעלת למכשיר הראשון שנכנסים ממנו.\n` +
+  `הכניסה עם חשבון ה-Google שלך${email ? ` (${email})` : ''}. אפשר להיכנס משני מכשירים (למשל טלפון ומחשב).\n` +
   `באייפון: פתחו את הקישור, לחצו על כפתור השיתוף ← "הוסף למסך הבית", ומעכשיו היכנסו מהאייקון.`;
 const waFor = (name, code, email) => 'https://wa.me/?text=' + encodeURIComponent(waText(name, code, email));
 const UNIT = { d: 864e5, h: 36e5, m: 6e4 };
@@ -111,11 +114,16 @@ function newCode() {
   const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(10));
   return [...r].map(x => abc[x % abc.length]).join('');
 }
+// the user's devices: [[uid, {info, at}], ...] (deviceUid is the old single-device format)
+const devsOf = d => Object.entries(d.devices || {}).concat(d.deviceUid && !(d.devices || {})[d.deviceUid] ? [[d.deviceUid, { info: d.deviceInfo || 'מכשיר', at: d.claimedAt || null }]] : [])
+  .sort((a, b) => (a[1].at?.toMillis?.() || 0) - (b[1].at?.toMillis?.() || 0));
+const maxOf = d => d.maxDevices || 2;
+const hasPending = d => d.pendingUid && !devsOf(d).some(([u]) => u === d.pendingUid);
 function status(d) {
-  if (d.pendingUid && d.pendingUid !== d.deviceUid) return ['pend', 'בקשה למכשיר חדש'];
+  if (hasPending(d)) return ['pend', 'בקשה למכשיר חדש'];
   if (d.locked) return ['lock', 'נעול'];
   if (!d.expiresAt || d.expiresAt.toMillis() <= Date.now()) return ['exp', 'פג תוקף'];
-  if (!d.deviceUid) return ['wait', 'ממתין לכניסה'];
+  if (!devsOf(d).length) return ['wait', 'ממתין לכניסה'];
   return ['ok', 'פעיל'];
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -184,7 +192,7 @@ function shell(user) {
   </section>
 
   <section class="card"><h2>מעבר מכשירים</h2>
-    <p class="msg">משחרר את כל הקישורים מהמכשירים שלהם, בלי לנעול ובלי לשנות תוקף. כל משתמש ייכנס שוב עם ה-Gmail שלו, והמכשיר הראשון שייכנס יקבל את הגישה (עם 30 דקות למעבר חופשי).</p>
+    <p class="msg">מסיר את כל המכשירים של כל המשתמשים, בלי לנעול ובלי לשנות תוקף. כל משתמש ייכנס שוב עם ה-Gmail שלו, והמכשירים שייכנסו ראשונים יירשמו מחדש.</p>
     <div class="row" style="margin-top:10px"><button class="b alt" id="resetall">איפוס כל המכשירים</button></div>
   </section>
 
@@ -212,7 +220,7 @@ async function createInvite(e) {
     await db.collection('invites').doc(code).set({
       name, days: unit === 'd' ? num : +(num * UNIT[unit] / UNIT.d).toFixed(4),
       createdAt: FV.serverTimestamp(), expiresAt: TS.fromMillis(Date.now() + num * UNIT[unit]),
-      locked: false, deviceUid: null, claimedAt: null, lastSeen: null, email,
+      locked: false, devices: {}, maxDevices: 2, lastSeen: null, email,
     });
     $('#rname').textContent = 'הקישור של ' + name;
     $('#lnk').textContent = linkFor(code);
@@ -233,20 +241,23 @@ function drawList() {
     const [cls, txt] = status(d);
     return `<div class="inv" data-code="${esc(d.id)}">
       <div class="top"><span class="name">${esc(d.name)}</span><span class="st ${cls}">${txt}</span></div>
-      ${d.pendingUid && d.pendingUid !== d.deviceUid ? `<div class="alert"><b>מכשיר חדש מבקש גישה</b> · ${esc(d.pendingInfo || '')} · ${fmt(d.pendingAt)}<br>
-        אם ${esc(d.name)} לא החליף/ה מכשיר, אולי הפרטים הועברו למישהו אחר.
-        <div class="acts"><button class="b sm" data-a="approve">אישור (המכשיר הקודם ינותק)</button><button class="b warn sm" data-a="reject">דחייה</button></div></div>` : ''}
+      ${hasPending(d) ? `<div class="alert"><b>מכשיר חדש מבקש גישה</b> · ${esc(d.pendingInfo || '')} · ${fmt(d.pendingAt)}<br>
+        כבר רשומים ${devsOf(d).length} מכשירים מתוך ${maxOf(d)}. אם ${esc(d.name)} לא החליף/ה מכשיר, אולי הפרטים הועברו למישהו אחר.
+        <div class="acts"><button class="b sm" data-a="approve">אישור</button><button class="b warn sm" data-a="reject">דחייה</button></div></div>` : ''}
       ${d.wrongEmail ? `<div class="alert">ניסיון כניסה עם חשבון אחר: <span dir="ltr">${esc(d.wrongEmail)}</span> · ${fmt(d.wrongAt)}
         <button class="b alt sm" data-a="clearwrong">הבנתי</button></div>` : ''}
       <div class="meta"><span>Gmail</span><span class="ltr">${d.email ? esc(d.email) : '<b class="err">לא הוגדר</b>'}</span>
         <span>תפוגה</span><span>${fmt(d.expiresAt)}</span><span>כניסה אחרונה</span><span>${fmt(d.lastSeen)}</span>
-        <span>מכשיר</span><span>${d.deviceUid ? esc(d.deviceInfo || 'מחובר') : 'עוד לא נכנס'}</span>
+        <span>מכשירים</span><span>${devsOf(d).length} מתוך ${maxOf(d)}${devsOf(d).length ? '' : ' · עוד לא נכנס'}</span>
         <span>קוד</span><span class="ltr">${esc(d.id)}</span></div>
+      ${devsOf(d).length ? `<div class="devs">${devsOf(d).map(([u, e]) => `<div class="dev"><span><b>${esc(e.info || 'מכשיר')}</b><small>נרשם ${fmt(e.at)}</small></span>
+        <button class="b warn sm" data-a="rmdev" data-u="${esc(u)}">הסרה</button></div>`).join('')}</div>` : ''}
       <div class="acts">
         ${d.locked ? '<button class="b sm" data-a="unlock">שחרור</button>' : '<button class="b warn sm" data-a="lock">נעילה</button>'}
         <button class="b alt sm" data-a="extend">הארכה</button>
         <button class="b alt sm" data-a="email">${d.email ? 'שינוי Gmail' : 'הגדרת Gmail'}</button>
-        <button class="b alt sm" data-a="reset"${d.deviceUid ? '' : ' disabled'}>איפוס מכשיר</button>
+        <button class="b alt sm" data-a="max">מספר מכשירים</button>
+        <button class="b alt sm" data-a="reset"${devsOf(d).length ? '' : ' disabled'}>איפוס מכשירים</button>
         <button class="b alt sm" data-a="copy">העתקת קישור</button>
         <button class="b wa sm" data-a="wa">וואטסאפ</button>
         <button class="b warn sm" data-a="del">מחיקה</button>
@@ -266,16 +277,46 @@ async function onAction(e) {
       case 'wa': return waDialog(d.name, code, d.email);
       case 'clearwrong': await ref.update({ wrongEmail: null, wrongAt: null }); break;
       case 'reject': await ref.update({ pendingUid: null, pendingAt: null, pendingInfo: null }); toast('הבקשה נדחתה'); break;
-      case 'approve':
-        return ask(`<h3>אישור מכשיר חדש</h3><p>לאשר את המכשיר החדש של ${esc(d.name)} (${esc(d.pendingInfo || '')})? המכשיר הקודם יאבד גישה.</p>`, async () => {
-          const b = db.batch();
-          b.update(ref, { deviceUid: d.pendingUid, deviceInfo: d.pendingInfo || null, pendingUid: null, pendingAt: null, pendingInfo: null, lastSeen: null });
+      case 'approve': {
+        const list = devsOf(d), full = list.length >= maxOf(d);
+        let pick = full ? list[0][0] : '';
+        ask(`<h3>אישור מכשיר חדש</h3><p>לאשר את המכשיר החדש של ${esc(d.name)} (${esc(d.pendingInfo || '')})?</p>
+          ${full ? `<p>כל ${maxOf(d)} המקומות תפוסים. במקום איזה מכשיר?</p><div class="chips" id="ch">${list.map(([u, e], i) => `<button type="button" data-u="${esc(u)}" class="${i ? '' : 'on'}">${esc(e.info || 'מכשיר')}</button>`).join('')}
+            <button type="button" data-u="">להוסיף מקום (${maxOf(d) + 1} מכשירים)</button></div>` : ''}`, async () => {
+          const b = db.batch(), upd = { pendingUid: null, pendingAt: null, pendingInfo: null };
+          upd['devices.' + d.pendingUid] = { info: d.pendingInfo || 'מכשיר', at: FV.serverTimestamp() };
+          if (full && pick) { upd['devices.' + pick] = FV.delete(); if (d.deviceUid === pick) upd.deviceUid = FV.delete(); }
+          if (full && !pick) upd.maxDevices = maxOf(d) + 1;
+          b.update(ref, upd);
           b.set(db.collection('devices').doc(d.pendingUid), { code, at: FV.serverTimestamp() });
           await b.commit(); toast('המכשיר החדש אושר');
         });
+        if (full) $('#ch').onclick = ev => { const c = ev.target.closest('[data-u]'); if (!c) return; pick = c.dataset.u; $('#ch').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === c)); };
+        return;
+      }
+      case 'rmdev': {
+        const u = btn.dataset.u, e = devsOf(d).find(x => x[0] === u)?.[1] || {};
+        return ask(`<h3>הסרת מכשיר</h3><p>להסיר את ${esc(e.info || 'המכשיר')} של ${esc(d.name)}? הכלי יפסיק להיפתח בו, והמקום שלו יתפנה. התיקים שבמכשיר לא נמחקים.</p>`, async () => {
+          const upd = { ['devices.' + u]: FV.delete() };
+          if (d.deviceUid === u) upd.deviceUid = FV.delete();
+          await ref.update(upd); toast('המכשיר הוסר');
+        }, 'הסרה', true);
+      }
+      case 'max': {
+        let n = maxOf(d);
+        ask(`<h3>מספר מכשירים ל${esc(d.name)}</h3><p>מכמה מכשירים מותר להיכנס. עכשיו רשומים ${devsOf(d).length}.</p>
+          <div class="chips" id="ch">${[1, 2, 3, 4].map(k => `<button type="button" data-n="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>`, async () => {
+          await ref.update({ maxDevices: n }); toast(`עד ${n} מכשירים`);
+        }, 'שמירה');
+        $('#ch').onclick = ev => { const c = ev.target.closest('[data-n]'); if (!c) return; n = +c.dataset.n; $('#ch').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === c)); };
+        return;
+      }
       case 'reset':
-        return ask(`<h3>איפוס מכשיר</h3><p>לאפס את ${esc(d.name)}? המכשיר הבא שייכנס עם ה-Gmail הרשום יקבל את הגישה.</p>`, async () => {
-          await ref.update({ deviceUid: null, deviceInfo: null, claimedAt: null, pendingUid: null, pendingAt: null, pendingInfo: null }); toast('המכשיר אופס');
+        return ask(`<h3>איפוס מכשירים</h3><p>להסיר את כל המכשירים של ${esc(d.name)}? המכשירים הבאים שייכנסו עם ה-Gmail הרשום יירשמו מחדש.</p>`, async () => {
+          const b = db.batch();
+          b.update(ref, { devices: {}, deviceUid: FV.delete(), deviceInfo: FV.delete(), claimedAt: FV.delete(), pendingUid: null, pendingAt: null, pendingInfo: null });
+          devsOf(d).forEach(([u]) => b.delete(db.collection('devices').doc(u)));   // so these devices may register again
+          await b.commit(); toast('המכשירים אופסו');
         });
       case 'extend': {
         let days = 30;
@@ -306,17 +347,40 @@ async function onAction(e) {
 
 // releases every link from its device (like "reset device" on each one)
 function resetAll() {
-  const rows = invites.filter(d => d.deviceUid || d.pendingUid || d.claimedAt);
+  const rows = invites.filter(d => devsOf(d).length || d.pendingUid);
   if (!rows.length) { toast('אין קישורים שמחוברים למכשיר.'); return; }
   ask(`<h3>איפוס כל המכשירים</h3><p>לאפס את המכשירים של ${rows.length} משתמשים? כל אחד יצטרך להיכנס שוב עם ה-Gmail שלו.</p>`, async () => {
-    for (let i = 0; i < rows.length; i += 400) {
+    for (let i = 0; i < rows.length; i += 50) {
       const b = db.batch();
-      rows.slice(i, i + 400).forEach(d => b.update(db.collection('invites').doc(d.id),
-        { deviceUid: null, deviceInfo: null, claimedAt: null, pendingUid: null, pendingAt: null, pendingInfo: null }));
+      rows.slice(i, i + 50).forEach(d => {
+        b.update(db.collection('invites').doc(d.id),
+          { devices: {}, deviceUid: FV.delete(), deviceInfo: FV.delete(), claimedAt: FV.delete(), pendingUid: null, pendingAt: null, pendingInfo: null });
+        devsOf(d).forEach(([u]) => b.delete(db.collection('devices').doc(u)));
+      });
       await b.commit();
     }
     toast(`אופסו ${rows.length} משתמשים`);
   }, 'איפוס', true);
+}
+
+// old links (one device in deviceUid) move to the list of devices, once
+let migrating = false;
+async function migrate() {
+  if (migrating) return;
+  const old = invites.filter(d => 'deviceUid' in d || 'claimedAt' in d || 'deviceInfo' in d || !('maxDevices' in d));
+  if (!old.length) return;
+  migrating = true;
+  try {
+    const b = db.batch();
+    old.slice(0, 400).forEach(d => {
+      const upd = { deviceUid: FV.delete(), deviceInfo: FV.delete(), claimedAt: FV.delete() };
+      if (!('maxDevices' in d)) upd.maxDevices = 2;
+      if (d.deviceUid) upd['devices.' + d.deviceUid] = { info: d.deviceInfo || 'מכשיר', at: d.claimedAt || FV.serverTimestamp() };
+      b.update(db.collection('invites').doc(d.id), upd);
+    });
+    await b.commit();
+  } catch (e) { console.warn('migrate', e); }
+  migrating = false;
 }
 
 // ---------- start ----------
@@ -326,7 +390,7 @@ async function start() {
   if (!google) return loginScreen();
   shell(user);
   unsub = db.collection('invites').orderBy('createdAt', 'desc').onSnapshot(
-    s => { invites = s.docs.map(x => ({ id: x.id, ...x.data() })); drawList(); },
+    s => { invites = s.docs.map(x => ({ id: x.id, ...x.data() })); drawList(); migrate(); },
     e => { unsub?.(); loginScreen(e.code === 'permission-denied' ? `החשבון ${user.email} אינו מורשה לנהל.` : 'שגיאה: ' + e.code); });
   setInterval(drawList, 60e3); // "expired" updates even without data changes
 }
