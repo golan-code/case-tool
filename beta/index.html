@@ -145,6 +145,32 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .el-row .combo{width:110px}
 .el-sw{width:14px;height:14px;border-radius:4px;flex:none}
 .el-pc{color:var(--muted)}
+/* percentage wheel (elements): tap the box, spin a wheel 5-100 */
+.pct-btn{width:110px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pct-btn.empty{color:var(--muted);font-weight:400;font-size:15px}
+.pct-btn::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
+.wheel-back{position:fixed;inset:0;z-index:30;background:rgba(20,30,25,.45);display:flex;align-items:flex-end;justify-content:center}
+.wheel-back[hidden]{display:none}
+.wheel-sheet{background:var(--card);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);animation:wheelUp .18s ease-out}
+@keyframes wheelUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.wheel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.wheel-head h2{margin:0;font-size:17px;color:var(--green);display:flex;align-items:center;gap:8px}
+.wheel-head .el-sw{width:14px;height:14px;border-radius:50%}
+.wheel-head button{background:none;border:0;padding:8px 6px;font-size:16px;cursor:pointer}
+.wheel-head .wh-ok{color:var(--green);font-weight:700}
+.wheel-head .wh-cancel{color:var(--muted)}
+.wheel-box{position:relative;height:220px;margin:0 auto;max-width:220px}
+.wheel-band{position:absolute;left:0;right:0;top:88px;height:44px;border-radius:10px;background:var(--green-soft);border:1px solid #cfe6d8;pointer-events:none}
+.wheel{position:relative;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);overscroll-behavior:contain;outline:none}
+.wheel::-webkit-scrollbar{display:none}
+.wheel ul{list-style:none;margin:0;padding:88px 0}
+.wheel li{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:22px;font-variant-numeric:tabular-nums;color:var(--muted);cursor:pointer;transition:color .1s,font-size .1s}
+.wheel li.sel{color:var(--green);font-size:26px;font-weight:700}
+.wheel-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;min-height:32px}
+.wheel-tot{font-size:14px;color:var(--muted)}
+.wheel-tot.ok{color:var(--green);font-weight:600}
+.wheel-tot.bad{color:var(--amber)}
+.wheel-foot .wh-clear{background:none;border:0;color:var(--danger);font-size:14px;padding:6px;cursor:pointer}
 .el-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 6px;background:#eef2ef}
 .el-bar span{display:block;min-width:2px}
 .el-bar .rest{background:repeating-linear-gradient(45deg,#e3e9e5 0 4px,#f4f7f5 4px 8px)}
@@ -1449,6 +1475,10 @@ function combo(path, label, kind, start){
   const v = getPath(cur, path) || "";
   return `<label class="fld" for="f-${path}">${label ? `<span>${esc(label)}</span>` : ""}<div class="combo"><input type="text" inputmode="${COMBO[kind].text ? "text" : "decimal"}" autocomplete="off" id="f-${path}" data-path="${path}" data-combo="${kind}" ${start ? `data-start="${start}"` : ""} ${label ? "" : (ph => `aria-label="${ph}" placeholder="${ph}"`)(kind === "meal" ? "ארוחה" : kind === "pct" ? "0" : "שעה")} value="${esc(v)}" role="combobox" aria-expanded="false" aria-autocomplete="list"><ul class="combo-list" role="listbox" hidden></ul></div></label>`;
 }
+function pctBtn(path, name, col){
+  const v = String(getPath(cur, path) || "").trim();
+  return `<button type="button" class="pct-btn${v ? "" : " empty"}" id="f-${path}" data-wheel="${path}" data-name="${esc(name)}" data-col="${col}" aria-haspopup="dialog" aria-label="${esc(name)}: ${v ? esc(v) + "%" : "לא נבחר"}">${v ? esc(v) : "בחירה"}</button>`;
+}
 function num(path, ph, label){
   const v = getPath(cur, path) || "";
   return `<label class="fld" for="f-${path}"><span>${esc(label)}</span><input type="text" inputmode="decimal" id="f-${path}" data-path="${path}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
@@ -1537,8 +1567,8 @@ function renderEdit(){
 
   // ו
   h += `<section class="card"><h2><span class="letter">ו</span>יסודות</h2>
-    <div class="note" style="margin-top:0">כמה מכל יסוד, באחוזים. הסכום צריך להגיע ל-100%.</div>
-    <div class="elems-ed">${ELEMENTS.map(([k,name,col]) => `<div class="el-row"><span class="el-sw" style="background:${col}"></span><span class="el-name">${name}</span>${combo(`general.${k}`,"","pct")}<span class="el-pc">%</span></div>`).join("")}</div>
+    <div class="note" style="margin-top:0">כמה מכל יסוד, באחוזים. לחצו על התיבה וגללו את הגלגל. הסכום צריך להגיע ל-100%.</div>
+    <div class="elems-ed">${ELEMENTS.map(([k,name,col]) => `<div class="el-row"><span class="el-sw" style="background:${col}"></span><span class="el-name">${name}</span>${pctBtn(`general.${k}`, name, col)}<span class="el-pc">%</span></div>`).join("")}</div>
     <div id="elLive">${elLive(c.general)}</div></section>`;
 
   // ז
@@ -1648,6 +1678,63 @@ $("#edit").addEventListener("click", e => {
   }
   touch(); renderEdit();
 });
+
+/* ---------- percentage wheel (elements) ---------- */
+const WHEEL_VALS = Array.from({length:20}, (_,i) => String((i+1)*5));   // 5, 10 ... 100
+const WHEEL_ROW = 44;
+let wheelBtn = null, wheelTimer = 0;
+function wheelEl(){
+  let b = $("#wheelBack"); if (b) return b;
+  b = document.createElement("div"); b.id = "wheelBack"; b.className = "wheel-back"; b.hidden = true;
+  b.innerHTML = `<div class="wheel-sheet" role="dialog" aria-modal="true" aria-labelledby="wheelTitle">
+    <div class="wheel-head"><button type="button" class="wh-cancel" data-wh="cancel">ביטול</button><h2 id="wheelTitle"></h2><button type="button" class="wh-ok" data-wh="ok">אישור</button></div>
+    <div class="wheel-box"><div class="wheel-band"></div><div class="wheel" tabindex="0" role="listbox" aria-label="אחוזים"><ul>${WHEEL_VALS.map(v => `<li role="option" data-v="${v}">${v}%</li>`).join("")}</ul></div></div>
+    <div class="wheel-foot"><span class="wheel-tot" id="wheelTot"></span><button type="button" class="wh-clear" data-wh="clear">ניקוי</button></div></div>`;
+  document.body.appendChild(b);
+  const w = b.querySelector(".wheel");
+  w.addEventListener("scroll", () => { wheelMark(); clearTimeout(wheelTimer); wheelTimer = setTimeout(wheelMark, 80); });
+  w.addEventListener("click", e => { const li = e.target.closest("li"); if (li) w.scrollTo({top: WHEEL_VALS.indexOf(li.dataset.v) * WHEEL_ROW, behavior:"smooth"}); });
+  w.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); w.scrollTo({top: (wheelIndex() + (e.key === "ArrowDown" ? 1 : -1)) * WHEEL_ROW, behavior:"smooth"}); }
+    else if (e.key === "Enter"){ e.preventDefault(); wheelClose("ok"); }
+  });
+  b.addEventListener("click", e => { const a = e.target.closest("[data-wh]"); if (a) wheelClose(a.dataset.wh); else if (e.target === b) wheelClose("cancel"); });
+  b.addEventListener("keydown", e => { if (e.key === "Escape") wheelClose("cancel"); });
+  return b;
+}
+function wheelIndex(){ const w = $("#wheelBack .wheel"); return Math.max(0, Math.min(WHEEL_VALS.length - 1, Math.round(w.scrollTop / WHEEL_ROW))); }
+function wheelMark(){
+  const i = wheelIndex();
+  $("#wheelBack").querySelectorAll(".wheel li").forEach((li, j) => { li.classList.toggle("sel", i === j); li.setAttribute("aria-selected", i === j ? "true" : "false"); });
+  // live total: what the sum would be with this value
+  const g = Object.assign({}, cur.general, {[wheelBtn.dataset.wheel.split(".")[1]]: WHEEL_VALS[i]});
+  const tot = elTotal(g), t = $("#wheelTot");
+  t.className = "wheel-tot" + (tot === 100 ? " ok" : tot > 100 ? " bad" : "");
+  t.textContent = `סה״כ ${Math.round(tot*10)/10}%` + (tot === 100 ? " ✓" : tot < 100 ? ` · חסרים ${Math.round((100-tot)*10)/10}%` : ` · עודף ${Math.round((tot-100)*10)/10}%`);
+}
+function wheelOpen(btn){
+  wheelBtn = btn; const b = wheelEl();
+  $("#wheelTitle").innerHTML = `<span class="el-sw" style="background:${btn.dataset.col}"></span>${esc(btn.dataset.name)}`;
+  b.hidden = false;
+  const v = +String(getPath(cur, btn.dataset.wheel) || "").trim();
+  // start at the saved value (nearest step), otherwise at 25
+  const i = v > 0 ? Math.max(0, Math.min(19, Math.round(v / 5) - 1)) : 4;
+  const w = b.querySelector(".wheel"); w.scrollTop = i * WHEEL_ROW; wheelMark(); w.focus({preventScroll:true});
+}
+function wheelClose(how){
+  const b = $("#wheelBack"); if (!b || b.hidden) return;
+  const btn = wheelBtn, picked = WHEEL_VALS[wheelIndex()];   // read before hiding: a hidden list scrolls back to 0
+  b.hidden = true; wheelBtn = null;
+  if (how === "ok" || how === "clear"){
+    const v = how === "ok" ? picked : "";
+    setPath(cur, btn.dataset.wheel, v); touch();
+    btn.textContent = v || "בחירה"; btn.classList.toggle("empty", !v);
+    btn.setAttribute("aria-label", `${btn.dataset.name}: ${v ? v + "%" : "לא נבחר"}`);
+    const el = $("#elLive"); if (el) el.innerHTML = elLive(cur.general);
+  }
+  btn.focus({preventScroll:true});
+}
+$("#edit").addEventListener("click", e => { const b = e.target.closest("[data-wheel]"); if (b){ e.preventDefault(); wheelOpen(b); } });
 
 /* ---------- number pick lists ---------- */
 const digits = s => String(s).replace(/[^0-9]/g, "");
