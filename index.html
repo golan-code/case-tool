@@ -167,6 +167,15 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 @media print{.undo,.modal{display:none !important}}
 .info-btn{display:inline-flex;align-items:center;margin-inline-start:8px;padding:1px 9px;border:1px solid var(--green);border-radius:999px;background:#fff;color:var(--green);font:inherit;font-size:12.5px;font-weight:600;line-height:1.5;cursor:pointer;vertical-align:middle}
 .info-sub{margin:0 0 8px;font-size:15px}
+.ff-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14.5px;line-height:1.5}
+.ff-card h3{margin:0 0 2px;font-size:15.5px;color:var(--green)}
+.ff-card .ff-where{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.ff-card ul{margin:0;padding-inline-start:18px}.ff-card li{margin:0 0 4px}
+.ff-card.lock{border-right:4px solid var(--green)}.ff-card.full{border-right:4px solid #6b7a72}.ff-card.teach-c{border-right:4px solid #c9792e}
+.ff-card.teach-c h3{color:var(--amber)}
+.ff-warn{background:var(--amber-soft);color:var(--amber);border-radius:7px;padding:6px 9px;margin-top:6px;font-size:13.5px}
+.ff-sum{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 4px}.ff-sum td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}.ff-sum td:first-child{color:var(--muted);width:46%}
+.ff-help{margin-inline-start:0}
 .info-list{margin:0;padding-inline-start:20px;font-size:14.5px;line-height:1.5}.info-list li{margin:0 0 8px}.info-list b{color:var(--green)}
 .modal{position:fixed;inset:0;z-index:20;background:rgba(20,30,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px 24px;overflow-y:auto}
 .modal[hidden]{display:none}
@@ -414,6 +423,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     <div class="home-actions">
       <button class="btn primary" type="button" id="newCase">תיק חדש</button>
       <button class="btn" type="button" id="importBtn">פתיחת קובץ תיק</button>
+      <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
     </div>
     <div id="caseList" class="case-list"></div>
     <div class="note" id="storageNote">המידע נשמר רק בדפדפן במכשיר הזה, ולא נשלח לשום מקום. כדי לגבות תיק או להעביר אותו למכשיר אחר, לחצו בתוך התיק על "שמירת קובץ תיק".</div>
@@ -428,6 +438,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
       <button class="btn" type="button" id="backToEdit">חזרה לעריכה</button>
       <button class="btn primary" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
       <button class="btn" type="button" id="teachBtn" aria-pressed="false">הפקה ללימוד</button>
+      <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
       <span class="tip">במחשב: בחלון ההדפסה בחרו "שמירה כ-PDF". באייפון: הדפסה ← כפתור השיתוף ← שמירה בקבצים.</span>
     </div>
     <div class="teach" id="teachBox" hidden>
@@ -932,6 +943,32 @@ function fmtDate(t){ try{ return new Date(t).toLocaleDateString("he-IL",{day:"nu
 /* section ה: fixed sub-sections after the meals; [key, label, kind] where kind "time" gives a time pick list */
 // info popups next to a field label (screen only, never printed)
 const INFO = {
+  files: {title:"איזה קובץ לבחור?", html:`<p class="info-sub">יש בכלי שלוש דרכים להוציא תיק החוצה. כל אחת מתאימה למטרה אחרת.</p>
+    <div class="ff-card lock"><h3>🔒 שמירת קובץ תיק (נעול בסיסמה)</h3>
+      <p class="ff-where">איפה: בתוך התיק, בתחתית המסך</p>
+      <ul><li><b>בשביל מה:</b> לגבות את התיק, או להעביר אותו בין המכשירים שלכם (למשל מהטלפון למחשב).</li>
+      <li><b>מה יש בו:</b> הכל, כולל כל הפרטים המזהים. אפשר להמשיך לערוך את התיק אחרי שפותחים אותו.</li>
+      <li><b>מי יכול לפתוח:</b> רק מי שיודע את הסיסמה, ורק בתוך הכלי הזה, בכפתור "פתיחת קובץ תיק". בלי הסיסמה הקובץ נראה כמו ג'יבריש.</li>
+      <li><b>איך מעבירים:</b> שומרים בטלפון, שולחים לעצמכם (וואטסאפ, מייל או Drive), ובמחשב פותחים בכלי ומקלידים את הסיסמה.</li></ul>
+      <div class="ff-warn">אם שוכחים את הסיסמה, אין שום דרך לפתוח את הקובץ. ולא שולחים את הסיסמה באותה הודעה עם הקובץ.</div></div>
+    <div class="ff-card full"><h3>📄 הדפסה / שמירה כ‑PDF (המסמך המלא)</h3>
+      <p class="ff-where">איפה: בתצוגה המקדימה של התיק</p>
+      <ul><li><b>בשביל מה:</b> מסמך מעוצב להדפסה או להבאה לסטאז' הקליני.</li>
+      <li><b>מה יש בו:</b> כל מה שמילאתם, כולל פרטים מזהים כמו מגורים, עיסוק ותאריכים.</li>
+      <li><b>מי יכול לפתוח:</b> כל מי שמקבל את הקובץ. אין בו סיסמה.</li>
+      <li>זה מסמך לקריאה בלבד. אי אפשר לפתוח אותו בחזרה בכלי כדי להמשיך לערוך.</li></ul>
+      <div class="ff-warn">לא לשלוח לקבוצה. לשיתוף בקבוצה יש את ההפקה ללימוד.</div></div>
+    <div class="ff-card teach-c"><h3>🎓 הפקה ללימוד</h3>
+      <p class="ff-where">איפה: בתצוגה המקדימה, לוחצים "הפקה ללימוד" ואז "הדפסה / שמירה כ‑PDF"</p>
+      <ul><li><b>בשביל מה:</b> לשתף את המקרה עם קבוצת הלימוד.</li>
+      <li><b>מה מוסתר:</b> רק מה שמזהה את המטופל: שמות שתכתבו ברשימה, טלפונים, תעודות זהות ומיילים, מגורים ועיסוק מדויקים, ותאריכים מדויקים. בתיבה הכתומה בוחרים בדיוק מה להסתיר.</li>
+      <li><b>מה נשאר:</b> כל התוכן הקליני, כולל תמונות הפנים והלשון, התסמינים, המצב הרגשי, הזוגיות והמשפחה. אפשר להוסיף פס על העיניים בתמונות.</li>
+      <li><b>מי יכול לפתוח:</b> כל מי שמקבל את הקובץ. אין בו סיסמה.</li></ul>
+      <div class="ff-warn">כדאי לעבור על המסמך לפני השליחה, ליתר ביטחון. התיק עצמו לא משתנה.</div></div>
+    <h3 class="info-sub">בקצרה</h3>
+    <table class="ff-sum"><tr><td>להעביר תיק לטלפון או למחשב שלי</td><td><b>שמירת קובץ תיק</b> 🔒</td></tr>
+      <tr><td>להדפיס או להביא לסטאז'</td><td><b>הדפסה / שמירה כ‑PDF</b> 📄</td></tr>
+      <tr><td>לשתף בקבוצת הלימוד</td><td><b>הפקה ללימוד</b> 🎓</td></tr></table>`},
   bristol: {title:"סולם בריסטול", html:`<h3 class="info-sub">איך מפרשים?</h3><ul class="info-list">
     <li><b>1–2:</b> מתאימים לנטייה לעצירות.</li>
     <li><b>3–4:</b> בדרך כלל המרקם התקין והרצוי.</li>
@@ -1387,6 +1424,7 @@ function renderEdit(){
       <button type="button" class="btn primary" data-act="preview">תצוגה מקדימה ו-PDF</button>
       <button type="button" class="btn" data-act="export">שמירת קובץ תיק</button>
       <button type="button" class="btn danger" data-act="delete-case">מחיקת התיק</button>
+      <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
     </div>`;
 
   const y = window.scrollY;
