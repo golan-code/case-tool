@@ -117,6 +117,8 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .goal-row .stack{display:grid;gap:6px}
 .lsub{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .lsub.first{border-top:0;margin-top:0;padding-top:0}
+.free-txt{margin-top:12px}
+.free-txt textarea{min-height:88px}
 .lt{margin:0 0 8px;font-size:15px;color:var(--ink);font-weight:700}
 .sleep-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:#e3e8f2;color:#2c3e63;border-radius:8px;padding:8px 12px;margin:10px 0;font-variant-numeric:tabular-nums}
 .sleep-total[hidden]{display:none}
@@ -237,6 +239,7 @@ details.lab-conv summary{cursor:pointer;font-weight:700;color:var(--green)}
 .doc td.meal{width:17%;background:var(--green-soft);color:var(--green);font-weight:700}
 .doc td.meal small{display:block;color:#777;font-weight:400;font-size:8.5pt}
 .doc td.pre{white-space:pre-wrap}
+.doc .para{white-space:pre-wrap;padding:0 10px;margin:2px 0 6px}
 .doc td .nt{color:#777;font-size:9.5pt}
 .doc th{background:var(--green-soft);color:var(--green);font-size:9.5pt}
 .doc .lab-when{font-weight:700;color:var(--green);margin:10px 0 4px;break-after:avoid}
@@ -1044,7 +1047,9 @@ const LIFE = [
                                                ["notes","חלומות, נמנום, הערות"],["quality","איכות השינה","old"],["night","יקיצות בלילה (הערות)","old"]]},
   {key:"urine",     title:"שתן",            fields:[["freq","תדירות ביום"],["night","קימה בלילה לשתן"],["color","צבע וריח"],["notes","צריבה, דחיפות או הערות"]]},
   {key:"stool",     title:"צואה",           fields:[["freq","תדירות"],["bristol","צורה (סולם בריסטול 1-7)",null,"bristol"],["color","צבע"],["notes","גזים, כאב, ריר או דם"]]},
-  {key:"relations", title:"יחסים אישיים",   fields:[["partner","בן/בת זוג"],["kids","ילדים"],["parents","הורים"]]}
+  {key:"relations", title:"יחסים אישיים",   fields:[["partner","בן/בת זוג"],["kids","ילדים"],["parents","הורים"]]},
+  // emotions and soul in words (user feedback, Dec 2026)
+  {key:"spirit",    title:"רגש/נפש",     fields:[["mood","רגשות ומצב רוח"],["stress","לחצים, פחדים ודאגות"],["soul","רוח, אמונה ומשמעות"],["notes","עוד במילים חופשיות"]]}
 ];
 // the four elements as percentages of the whole (meant to total 100%)
 const ELEMENTS = [["p_fire","אש","#c0532b"],["p_earth","עפר","#8a6538"],["p_air","רוח","#c49a1c"],["p_water","מים","#2f6c9e"]];
@@ -1072,6 +1077,9 @@ function newCase(){
     meds: [],
     diet: [],
     life: newLife(),
+    // free words: about the patient (section א) and about the food in general (section ה)
+    story: "",
+    dietNotes: "",
     labs: {date:"", rows:[], photos:[]}
   };
 }
@@ -1410,6 +1418,7 @@ function renderEdit(){
       ${inp("general.originFather","","מוצא האב")}
       ${inp("general.originMother","","מוצא האם")}
     </div>
+    <div class="free-txt">${area("story","הסיפור של המטופל, ההתרשמות שלי, ודברים שלא נכנסים בשדות","תיאור המקרה במילים חופשיות")}</div>
     <div class="sub"><div class="sub-head"><strong>תמונות</strong></div>
       <div class="note warn" style="margin:0 0 10px">צילום פנים מזהה את המטופל. מצלמים רק בהסכמתו, ועדיף לחתוך את התמונה כך שהפנים לא יזוהו (למשל רק אזור העור הרלוונטי).</div>
       <div class="pgrid">${c.mainPhotos.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`mainPhotos.${i}`,"set","צילום או בחירת תמונה")}</label><input type="text" data-path="mainPhotos.${i}.label" value="${esc(p.label)}" aria-label="שם התמונה">${tools(`mainPhotos.${i}`,{move:false})}</div>`).join("")}</div>
@@ -1439,7 +1448,8 @@ function renderEdit(){
     <div class="lsub first"><h3 class="lt">ארוחות</h3>
       ${c.diet.length ? "" : `<div class="note" style="margin-top:0">לחצו על "+ הוספת ארוחה" ובחרו ארוחה מהרשימה.</div>`}
       ${c.diet.map((d,i)=>`<div class="meal-row"><div class="meal-top">${combo(`diet.${i}.meal`,"","meal")}${combo(`diet.${i}.time`,"","time")}${tools(`diet.${i}`)}</div>${area(`diet.${i}.text`,"מה אוכלים")}</div>`).join("")}
-      <div class="adders"><button type="button" class="btn primary" data-act="add-meal">+ הוספת ארוחה</button></div></div>
+      <div class="adders"><button type="button" class="btn primary" data-act="add-meal">+ הוספת ארוחה</button></div>
+      <div class="free-txt">${area("dietNotes","למשל: טבעונית, בלי גלוטן, אוכלת מהר, חשקים למתוק","הערות כלליות על התזונה")}</div></div>
     ${LIFE.map(g=>{
       const body = g.key === "sleep" ? sleepBlock(c)
         : `<div class="grid2">${g.fields.map(([k,label,kind,info]) => area(`life.${g.key}.${k}`, "", label, info)).join("")}</div>`;
@@ -2694,9 +2704,10 @@ function buildDoc(c, o = {}){
   const extra = c.life.extra.filter(it => has(it.text));
   const actsFor = k => c.life.acts.filter(a => a.kind === k && (has(a.name) || has(a.detail)));
   const actsHtml = ["activity","hobby"].map(k => { const rows = actsFor(k); return rows.length ? `<h3>${ACT_KINDS[k].title}</h3><ul>${rows.map(a => has(a.name) && has(a.detail) ? `<li><b>${esc(a.name.trim())}:</b> ${esc(a.detail.trim())}</li>` : `<li>${esc((a.name || a.detail).trim())}</li>`).join("")}</ul>` : ""; }).join("");
-  if (diet.length || groups.length || extra.length || actsHtml){
+  if (diet.length || has(c.dietNotes) || groups.length || extra.length || actsHtml){
     h += sec("ה", "דפוסי חיים");
     if (diet.length) h += `<h3>ארוחות</h3><table>${diet.map(d=>`<tr><td class="meal">${esc(d.meal)}${has(d.time)?`<small>${esc(d.time)}</small>`:""}</td><td class="pre">${esc(d.text.trim())}</td></tr>`).join("")}</table>`;
+    if (has(c.dietNotes)) h += `<h3>${diet.length ? "הערות על התזונה" : "תזונה"}</h3><div class="para">${esc(c.dietNotes.trim())}</div>`;
     // drinks, then activities and hobbies, then the rest
     const groupHtml = ({g, rows}) => {
       const L = c.life[g.key];
@@ -2713,6 +2724,9 @@ function buildDoc(c, o = {}){
     h += sec("ו", "יסודות");
     h += `<div class="elems-pr">${elBar(c.general)}<div class="el-legend">${els.map(([k,name,col]) => `<span><i style="background:${col}"></i>${name} ${pct(c.general[k])}%</span>`).join("")}</div></div>`;
   }
+
+  // the free description is filled in step א but printed last, right before the lab tests (user request); no letter of its own
+  if (has(c.story)) h += `<div class="sec">תיאור המקרה</div><div class="para">${esc(c.story.trim())}</div>`;
 
   // ז
   // rows without a date print last (same order as in the editor)
