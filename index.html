@@ -3545,6 +3545,43 @@ ed.addEventListener("input", marks); ed.addEventListener("change", marks);
 }
 </script>
 <style>
+/* ---------- tablet and computer screens (phones under 700px stay exactly as they are) ---------- */
+@media screen and (min-width:700px){
+  main{max-width:900px;padding:20px 24px}
+  .card{padding:18px 22px;border-radius:14px}
+  .card > h2{font-size:19px}
+  .fld > span,.fld-l{font-size:14px}
+  input[type=text],input:not([type]),textarea,select{padding:10px 12px;font-size:17px}
+  .st-btn{font-size:13.5px;min-width:76px}
+  .st-dot{width:38px;height:38px;font-size:16px}
+  .step-nav .btn{min-height:50px;padding:12px 24px;font-size:17px}
+  .case-list{grid-template-columns:1fr 1fr}
+  .case-row{padding:16px 18px;font-size:17px}
+  .case-list > .empty{grid-column:1 / -1}
+}
+/* computer and tablet held sideways: the step list moves to a side column, the form gets the rest of the width */
+@media screen and (min-width:1100px){
+  main{max-width:1240px;padding:24px 32px}
+  #edit.on{display:flow-root}
+  #edit > .stepper{float:inline-start;width:250px;margin:0;padding:16px 12px 12px;max-height:calc(100vh - var(--hdr, 52px) - 24px);overflow:auto}
+  #edit > :not(.stepper){margin-inline-start:280px}
+  .st-top{flex-direction:column;gap:2px;padding:0 6px 10px}
+  .st-top b{font-size:17px}
+  .st-bar{margin:0 6px 12px}
+  .st-list{flex-direction:column;overflow:visible;gap:2px;padding:0}
+  .st-list li{flex:none}
+  .st-btn{flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 10px;font-size:15.5px;min-width:0;text-align:start}
+  .st-btn[aria-current="step"]{background:var(--green-soft)}
+  .st-dot{width:34px;height:34px;flex:none}
+  .st-name{white-space:normal}
+  .case-list{grid-template-columns:1fr 1fr 1fr}
+  .home-actions .btn{padding:12px 22px;font-size:17px}
+  #home{max-width:1060px;margin:0 auto}
+  .finish .sum{max-width:560px}
+}
+@media screen and (min-width:1100px) and (max-height:620px){#edit > .stepper{position:static}}
+</style>
+<style>
 /* phone keyboard open: the top bars stop following the page, so they do not cover the field being typed in */
 html.kb .app-header,html.kb .stepper{position:static}
 html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
