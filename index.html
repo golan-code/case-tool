@@ -214,6 +214,21 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .doc figure{margin:0;display:flex;flex-direction:column;align-items:center;break-inside:avoid}
 .doc figure img{height:175px;width:auto;max-width:240px;object-fit:cover;border-radius:6px;border:1px solid #ddd}
 .doc .photos.sym figure img{height:200px}
+/* lab reports attached as pictures: full page width so the numbers can be read */
+.doc .photos.labpages{display:block}
+.doc .photos.labpages figure{margin:8px 0 12px}
+.doc .photos.labpages figure img{width:100%;height:auto;max-width:100%;max-height:240mm;object-fit:contain;border-radius:4px}
+.ocr-btn{margin-top:6px;width:100%}
+.ph-show{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:6px}
+.ph:has(.ph-show input:not(:checked)) .img img{opacity:.4}
+.modal-box.ocr-box{max-width:760px}
+.ocr-img{position:sticky;top:-14px;z-index:2;background:var(--card);margin:0 -16px 8px;padding:6px 16px;max-height:40vh;overflow:auto;border-bottom:1px solid var(--line)}
+.ocr-img img{width:100%;height:auto;display:block}
+.ocr-date{max-width:16em;margin:8px 0}
+.ocr-row.no-rng input:nth-child(4),.ocr-row.dot input:nth-child(2){border-color:#d98b2b;background:#fff7ec}
+.ocr-go{margin-top:14px;gap:10px}
+details.lab-conv{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.lab-conv summary{cursor:pointer;font-weight:700;color:var(--green)}
 .doc figcaption{font-size:8.5pt;color:#777;margin-top:3px}
 .doc .goal{background:var(--amber-soft);border-right:4px solid #c9792e;color:var(--amber);font-weight:700;padding:5px 10px;margin:6px 0;break-inside:avoid}
 .doc .goal .gd{font-weight:400;color:#5a4a3a;font-size:10pt}
@@ -454,6 +469,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
         <label class="sec-chk"><input type="checkbox" id="tDates"> תאריכים: "לפני כחודש" במקום תאריך</label>
         <label class="sec-chk"><input type="checkbox" id="tNums"> מספרי טלפון, תעודות זהות ומיילים בטקסט: הסתרה</label>
         <label class="sec-chk"><input type="checkbox" id="tEyes"> פס על העיניים בתמונות הפרטים הכלליים (לחצו על התמונה בגובה העיניים כדי להזיז את הפס)</label>
+        <label class="sec-chk"><input type="checkbox" id="tLabDocs"> צילומי דו״ח המעבדה: לא להציג, כי רואים בהם שם ותעודת זהות (טבלת הבדיקות, אם יש, נשארת)</label>
       </div>
     </div>
     <div class="paper"><div class="doc" id="printRoot"></div></div>
@@ -466,7 +482,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     <p class="w-sub">כלי לבניית הצגת מקרה מסודרת, מוכנה להבאה לסטאז' הקליני.</p>
     <ul class="w-list">
       <li><span class="w-ic">1</span><span><b>ממלאים את פרטי המקרה</b>פרטים, מטרות, תסמינים, דפוסי חיים ויסודות.</span></li>
-      <li><span class="w-ic">2</span><span><b>מעלים בדיקות מעבדה</b>קובץ PDF של תוצאות הופך לטבלה מסודרת.</span></li>
+      <li><span class="w-ic">2</span><span><b>מצרפים בדיקות מעבדה</b>צילום או PDF, כמו שהם. אפשר גם להמיר לטבלה מסודרת.</span></li>
       <li><span class="w-ic">3</span><span><b>מפיקים מסמך PDF</b>מסמך מעוצב, מוכן להדפסה או לשליחה.</span></li>
     </ul>
     <div class="w-who" id="wWho" hidden></div>
@@ -1367,10 +1383,10 @@ function itemsBlock(path, titlePh, textPh){
   return arr.map((it,i)=>`<div class="item">${inp(`${path}.${i}.title`, titlePh)}${area(`${path}.${i}.text`, textPh)}${tools(`${path}.${i}`,{move:false})}</div>`).join("")
     + `<div class="adders"><button type="button" class="btn small" data-act="add-item" data-path="${path}">+ הוספת שורה</button></div>`;
 }
-function photosBlock(path, capPh){
+function photosBlock(path, capPh, noAdd){
   const arr = getPath(cur, path);
-  return `<div class="pgrid">${arr.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`${path}.${i}`,"set","החלפת תמונה")}</label><input type="text" data-path="${path}.${i}.caption" value="${esc(p.caption||"")}" placeholder="${esc(capPh)}" aria-label="כיתוב לתמונה">${tools(`${path}.${i}`,{move:false})}</div>`).join("")}</div>
-    <div class="adders"><label class="btn small filebtn">+ הוספת תמונות${fileIn(path,"push","הוספת תמונות")}</label></div>`;
+  return `<div class="pgrid">${arr.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`${path}.${i}`,"set","החלפת תמונה")}</label><input type="text" data-path="${path}.${i}.caption" value="${esc(p.caption||"")}" placeholder="${esc(capPh)}" aria-label="כיתוב לתמונה">${noAdd && p.src ? `<button type="button" class="btn small ocr-btn" data-act="lab-ocr" data-i="${i}">🔢 המר לטבלה</button><label class="chk ph-show"><input type="checkbox" data-labshow="${i}" ${p.hide ? "" : "checked"}> להציג במסמך</label>` : ""}${tools(`${path}.${i}`,{move:false})}</div>`).join("")}</div>
+    ${noAdd ? "" : `<div class="adders"><label class="btn small filebtn">+ הוספת תמונות${fileIn(path,"push","הוספת תמונות")}</label></div>`}`;
 }
 
 function renderEdit(){
@@ -1439,17 +1455,24 @@ function renderEdit(){
     <div id="elLive">${elLive(c.general)}</div></section>`;
 
   // ז
+  // the simple way first: attach the report as it is (photo or PDF pages as pictures); turning it into a table is an extra
   h += `<section class="card"><h2><span class="letter">ז</span>בדיקות מעבדה (לא חובה)</h2>
+    <div class="note" style="margin-top:0">אפשר לדלג על השלב הזה וללחוץ "הבא". הדרך הפשוטה: לצרף את הבדיקות כמו שהן, צילום או קובץ PDF, והן יופיעו במסמך בדיוק כמו המקור.</div>
     <div class="adders" style="margin:0 0 10px">
-      <span class="btn small filebtn">📄 העלאת קובץ בדיקות (PDF)<input type="file" accept="application/pdf,.pdf,.txt,text/plain" class="pin" id="labFile" aria-label="העלאת קובץ בדיקות"></span>
+      <span class="btn small primary filebtn">📎 צירוף הבדיקות (צילום או PDF)<input type="file" accept="image/*,application/pdf,.pdf" multiple class="pin" id="labAttach" aria-label="צירוף הבדיקות, צילום או PDF"></span></div>
+    <div class="note" id="labAttachMsg" hidden></div>
+    ${photosBlock("labs.photos","כיתוב",true)}
+    <details class="lab-conv"${c.labs.rows.length ? " open" : ""}><summary>המרה לטבלה עם סימון חריגים (לא חובה)</summary>
+    <div class="note" style="margin-top:6px">עובד טוב עם דו״חות PDF של כללית ולאומית. אם יוצא משהו לא ברור, אפשר להחליף בלחיצה בצילום של הקובץ.</div>
+    <div class="adders" style="margin:0 0 10px">
+      <span class="btn small filebtn">📄 המרת קובץ PDF לטבלה<input type="file" accept="application/pdf,.pdf,.txt,text/plain" class="pin" id="labFile" aria-label="המרת קובץ בדיקות לטבלה"></span>
       <button type="button" class="btn small" data-act="lab-paste">📋 הדבקת טקסט</button></div>
     <div id="labPasteBox" hidden><textarea id="labPasteText" rows="6" placeholder=""></textarea>
       <div class="adders"><button type="button" class="btn small primary" data-act="lab-paste-go">המרה לטבלה</button></div></div>
     <div class="note" id="labMsg" hidden></div>
     ${c.labs.rows.some(r => r.date) ? "" : `<div class="grid2" style="margin-bottom:10px">${inp("labs.date","","תאריך הבדיקה")}</div>`}
     ${c.labs.rows.map((r,i)=>`${!r.date && i > 0 && c.labs.rows[i-1].date ? `<div class="lab-date">בדיקות נוספות</div>` : ""}${r.date && (i === 0 || c.labs.rows[i-1].date !== r.date) ? `<div class="lab-date"><label>בדיקות מתאריך<input type="text" inputmode="numeric" data-labdate="${esc(r.date)}" value="${esc(r.date)}" aria-label="תאריך הבדיקות"></label></div>` : ""}<div class="lab-row">${inp(`labs.rows.${i}.name`,"בדיקה")}${inp(`labs.rows.${i}.value`,"תוצאה")}${inp(`labs.rows.${i}.unit`,"יחידות")}${inp(`labs.rows.${i}.range`,"טווח תקין")}${tools(`labs.rows.${i}`,{move:false})}</div>`).join("")}
-    <div class="adders"><button type="button" class="btn small" data-act="add-lab">+ הוספת ערך</button></div>
-    ${photosBlock("labs.photos","כיתוב")}</section>`;
+    <div class="adders"><button type="button" class="btn small" data-act="add-lab">+ הוספת ערך</button></div></details></section>`;
 
   h += `<div class="bottom-bar">
       <button type="button" class="btn primary" data-act="preview">תצוגה מקדימה ו-PDF</button>
@@ -1515,7 +1538,9 @@ $("#edit").addEventListener("click", e => {
     case "add-life": c.life.extra.push(item()); break;
     case "add-lab": c.labs.rows.push({name:"",value:"",unit:"",range:""}); break;
     case "lab-paste": { const bx = $("#labPasteBox"); bx.hidden = !bx.hidden; if (!bx.hidden) $("#labPasteText").focus(); return; }
-    case "lab-paste-go": { const t = $("#labPasteText").value; addLabs(labsFromText(t), t); return; }
+    case "lab-paste-go": { const t = $("#labPasteText").value; addLabs(cleanLabs(labsFromText(fixHebrew(t))), t); return; }
+    case "lab-to-image": labToImage(); return;
+    case "lab-ocr": labOcr(+b.dataset.i); return;
     case "add-main-photo": c.mainPhotos.push({label:"",src:""}); break;
     case "preview": openPreview(); return;
     case "export": exportCase(); return;
@@ -1744,7 +1769,7 @@ async function decode(file){
   try{ const img = await imgFrom(url); return {src:img, w:img.naturalWidth, h:img.naturalHeight}; }
   finally{ setTimeout(()=>URL.revokeObjectURL(url), 1000); }
 }
-async function shrink(file){
+async function shrink(file, maxSide){
   let d;
   try{ d = await decode(file); }
   catch(e){
@@ -1753,7 +1778,7 @@ async function shrink(file){
     await imgFrom(raw);
     return raw;
   }
-  const max = 1600, s = Math.min(1, max / Math.max(d.w, d.h));
+  const max = maxSide || 1600, s = Math.min(1, max / Math.max(d.w, d.h));
   const cv = document.createElement("canvas");
   cv.width = Math.max(1, Math.round(d.w*s)); cv.height = Math.max(1, Math.round(d.h*s));
   cv.getContext("2d").drawImage(d.src, 0, 0, cv.width, cv.height);
@@ -1816,6 +1841,36 @@ function labsFromText(text){
   }
   return out;
 }
+/* Hebrew that a PDF gives back broken (user report, Dec 2026: the table came out as gibberish):
+   - saved in the old Windows-1255 encoding, it reads as accented Latin letters ("äîåâìåáéï" for "המוגלובין")
+   - drawn letter by letter from right to left, a word comes out backwards ("ןיבולגומה"); a Hebrew word never starts with a final letter */
+const HEB_FINAL = "ךםןףץ", HEB_WORD = /[\u05d0-\u05ea]{2,}/g;
+const backwards = w => HEB_FINAL.includes(w[0]) && !HEB_FINAL.includes(w[w.length - 1]);
+function fixHebrew(s){
+  s = String(s ?? "");
+  const acc = (s.match(/[\u00e0-\u00fa]/g) || []).length;
+  if (!/[\u05d0-\u05ea]/.test(s) && acc >= 2 && acc >= (s.match(/[A-Za-z]/g) || []).length)
+    s = s.replace(/[\u00e0-\u00fa]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xe0 + 0x5d0));
+  const words = s.match(HEB_WORD) || [];
+  if (!words.some(backwards)) return s;
+  // a cell of Hebrew only: the whole cell is backwards (word order too)
+  if (/^[\u05d0-\u05ea\s'"׳״().\-]+$/.test(s))
+    return [...s].reverse().map(ch => ch === "(" ? ")" : ch === ")" ? "(" : ch).join("").trim();
+  return s.replace(HEB_WORD, w => backwards(w) ? [...w].reverse().join("") : w);
+}
+// text that is still unreadable after the fixes: symbols, private font codes, or letters from other alphabets
+function garbled(s){
+  s = String(s ?? "").replace(BIDI_RE, "");
+  if (/[\ufffd\ue000-\uf8ff\u0000-\u0008\u000e-\u001f]/.test(s)) return true;
+  const letters = (s.match(/\p{L}/gu) || []).join("");
+  if (!letters) return false;
+  return letters.replace(/[A-Za-z\u05d0-\u05eaµμ]/g, "").length / letters.length > 0.2;
+}
+// drops results whose name or unit cannot be read; when many are like that, the whole file is not trusted
+function cleanLabs(found){
+  const ok = found.filter(r => !garbled(r.name) && !garbled(r.unit));
+  return ok.length >= found.length * 0.7 ? ok : [];
+}
 // pdf.js is embedded as plain text and only run the first time a lab file is opened, so the tool starts fast
 let pdfLoad = null;
 function loadPdfLib(){
@@ -1864,7 +1919,7 @@ async function pdfLines(file){
         if (last && it.x - (last.x + last.w) < 2.5) { last.s += it.s; last.w = it.x + it.w - last.x; }
         else { last = {...it}; cells.push(last); }
       }
-      lines.push(cells.map(c => c.s));
+      lines.push(cells.map(c => fixHebrew(c.s)));
     }
   }
   return lines;
@@ -1933,6 +1988,32 @@ const STD_RANGES = [
   [["tsh"], /m[iu]u\/l|[uµ]iu\/ml/, "0.55-4.78"],
   [["ferritin","פריטין"], /ng\/ml|[uµ]g\/l/, "10-291", "22-322"],
   [["hemoglobina1c%","hemoglobina1c","hba1c","a1c"], /%/, "<5.7"],
+  // more tests that come up often in photos of results (usual adult ranges; the message asks to check them against the report)
+  [["cholesterol","cholesteroltotal","totalcholesterol","כולסטרול"], /mg\/dl/, "<200"],
+  [["ldl","ldlcholesterol","ldlc","ldlcalc"], /mg\/dl/, "<130"],
+  [["hdl","hdlcholesterol","hdlc"], /mg\/dl/, ">50", ">40"],
+  [["triglycerides","triglyceride","tg","טריגליצרידים"], /mg\/dl/, "<150"],
+  [["vitamind","vitd","25ohvitamind","25ohd","vitamind25oh","ויטמיןd"], /ng\/ml/, "30-100"],
+  [["vitaminb12","b12","vitb12","cobalamin","ויטמיןb12"], /pg\/ml/, "200-900"],
+  [["iron","fe","ברזל"], /[uµ]g\/dl/, "50-170"],
+  [["urea","bun","אוריאה"], /mg\/dl/, "17-43"],
+  [["uricacid","חומצהאורית"], /mg\/dl/, "2.4-5.7", "3.4-7"],
+  [["calcium","ca","סידן"], /mg\/dl/, "8.6-10.3"],
+  [["albumin","אלבומין"], /g\/dl/, "3.5-5.2"],
+  [["crp","creactiveprotein"], /mg\/l/, "0-5"],
+  [["ft4","freet4","t4free"], /pmol\/l/, "12-22"],
+  [["neut%","neutrophils%","neutrophils"], /%/, "40-75"],
+  [["mono%","monocytes%","monocytes"], /%/, "2-10"],
+  [["eos%","eosinophils%","eosinophils"], /%/, "0-6"],
+  [["baso%","basophils%","basophils"], /%/, "0-2"],
+  [["lym%","lymph%","lymphocytes%","lymphocytes"], /%/, "20-45"],
+  // protein electrophoresis (Clalit online printouts draw these ranges as pictures)
+  [["albumin%","albuminelectrophoresis"], /%/, "55.8-66.1"],
+  [["globulinalpha1","alpha1globulin","alpha1"], /%/, "2.9-4.9"],
+  [["globulinalpha2","alpha2globulin","alpha2"], /%/, "7.1-11.8"],
+  [["globulinbeta1","beta1globulin","beta1"], /%/, "4.7-7.2"],
+  [["globulinbeta2","beta2globulin","beta2"], /%/, "3.2-6.5"],
+  [["globulingamma","gammaglobulin","gamma"], /%/, "11.1-18.8"],
 ];
 // invisible direction marks (text copied or read from Hebrew apps and PDFs, often on iPhone) are dropped too
 const BIDI_RE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
@@ -1953,7 +2034,9 @@ function fillStdRanges(rows, sex){
 function findDate(text){
   const n = {};
   for (const m of String(text).matchAll(/\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{4}|\d{2})\b/g)){
-    const d = `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3].length === 2 ? "20" + m[3] : m[3]}`;
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    if (+m[1] < 1 || +m[1] > 31 || +m[2] < 1 || +m[2] > 12 || y < 1950 || y > new Date().getFullYear() + 1) continue;   // not a date (e.g. a misread unit)
+    const d = `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${y}`;
     n[d] = (n[d] || 0) + 1;
   }
   return Object.keys(n).sort((a,b) => n[b] - n[a])[0] || "";
@@ -1971,11 +2054,11 @@ $("#edit").addEventListener("change", e => {
   for (const r of cur.labs.rows) if ((r.date || "") === old) r.date = nv;
   sortLabs(); touch(); renderEdit();
 });
-function addLabs(found, dateText){
+function addLabs(found, dateText, file){
   const msg = $("#labMsg");
   if (!found.length){
     msg.hidden = false; msg.classList.add("warn");
-    msg.textContent = "לא מצאתי בקובץ טבלת תוצאות. אם זה מכתב שחרור, נסו את דו״ח תוצאות המעבדה עצמו. אם זה צילום או סריקה, אין בו טקסט לקריאה: אפשר להקליד ידנית, או לשלוח את הקובץ ל-Claude ולהדביק כאן את מה שיחזיר.";
+    msg.textContent = "לא הצלחתי לקרוא מהטקסט הזה טבלת תוצאות. הכי פשוט: לצרף את הבדיקות כצילום או PDF בכפתור \"צירוף הבדיקות\" למעלה.";
     return;
   }
   cur.labs.rows = cur.labs.rows.filter(r => has(r.name) || has(r.value));
@@ -1992,35 +2075,435 @@ function addLabs(found, dateText){
     if (seen.has(k)){ const old = cur.labs.rows.find(x => key(x) === k); if (old && !has(old.range) && has(r.range)){ old.range = r.range; fixed++; } continue; }
     seen.add(k); cur.labs.rows.push(r); n++;
   }
+  lastLabImport = file && n ? {file, rows: found.filter(r => cur.labs.rows.includes(r))} : null;
   sortLabs();
   touch(); renderEdit();
   const m2 = $("#labMsg"); m2.hidden = false; m2.classList.remove("warn");
   m2.textContent = (n === 1 ? "נוספה בדיקה אחת. כדאי לעבור עליה ולתקן אם משהו נקרא לא נכון." : n ? `נוספו ${n} בדיקות. כדאי לעבור עליהן ולתקן אם משהו נקרא לא נכון.` : fixed ? `עודכנו טווחי תקין ל-${fixed} בדיקות שכבר היו בתיק.` : "כל הבדיקות מהקובץ כבר נמצאות בתיק.")
     + (filled ? " טווחי התקין לא הופיעו בקובץ כטקסט, אז מילאתי את הטווחים המקובלים לספירת דם. כדאי לוודא שהם תואמים לדו״ח." : "");
+  if (lastLabImport) m2.insertAdjacentHTML("beforeend", `<div class="adders" style="margin:8px 0 0"><button type="button" class="btn small" data-act="lab-to-image">יצא לא נכון? להחליף בצילום של הקובץ</button></div>`);
   m2.scrollIntoView({block:"start"});
+}
+let lastLabImport = null;
+const isPdf = f => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
+// the table just read from a file looks wrong: take those rows out and attach the file itself instead
+async function labToImage(){
+  const li = lastLabImport; if (!li || !cur) return;
+  lastLabImport = null;
+  cur.labs.rows = cur.labs.rows.filter(r => !li.rows.includes(r));
+  await attachLabFiles([li.file], "הטבלה הוסרה, והקובץ צורף כמו שהוא, כתמונה.");
+}
+// each PDF page drawn as a picture, wide enough to read when printed (at most 12 pages)
+async function pdfPageImages(file){
+  const lib = await loadPdfLib();
+  const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
+  const out = [];
+  for (let n = 1; n <= Math.min(doc.numPages, 12); n++){
+    const page = await doc.getPage(n), v1 = page.getViewport({scale: 1});
+    const vp = page.getViewport({scale: Math.min(3, 1500 / v1.width)});
+    const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({canvasContext: ctx, viewport: vp}).promise;
+    out.push(cv.toDataURL("image/jpeg", 0.82));
+    page.cleanup();
+  }
+  return {pages: out, total: doc.numPages};
+}
+// a screenshot or a PDF page often has plain bands around the report (the phone's dark top bar, wide white margins):
+// cut them off, so every attached page fills the width of the document the same way
+async function trimBands(src){
+  try{
+    const img = await imgFrom(src), w = img.naturalWidth, h = img.naturalHeight;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d"); ctx.drawImage(img, 0, 0);
+    const a = ctx.getImageData(0, 0, w, h).data;
+    const flat = y => { let mn = 255, mx = 0; for (let x = 0; x < w; x += 2){ const i = (y * w + x) * 4, g = (a[i] + a[i+1] + a[i+2]) / 3; if (g < mn) mn = g; if (g > mx) mx = g; } return mx - mn < 24; };
+    let top = 0, bot = h;
+    while (top < h * 0.4 && flat(top)) top++;
+    while (bot > h * 0.6 && flat(bot - 1)) bot--;
+    const flatCol = x => { let mn = 255, mx = 0; for (let y = top; y < bot; y += 2){ const i = (y * w + x) * 4, g = (a[i] + a[i+1] + a[i+2]) / 3; if (g < mn) mn = g; if (g > mx) mx = g; } return mx - mn < 24; };
+    let lft = 0, rgt = w;
+    while (lft < w * 0.3 && flatCol(lft)) lft++;
+    while (rgt > w * 0.7 && flatCol(rgt - 1)) rgt--;
+    // only a real band, and keep a small margin
+    const pad = Math.round(Math.min(w, h) * 0.02);
+    top = top < h * 0.03 ? 0 : Math.max(0, top - pad); bot = h - bot < h * 0.03 ? h : Math.min(h, bot + pad);
+    lft = lft < w * 0.03 ? 0 : Math.max(0, lft - pad); rgt = w - rgt < w * 0.03 ? w : Math.min(w, rgt + pad);
+    if (top === 0 && bot === h && lft === 0 && rgt === w) return src;
+    const ow = rgt - lft, oh = bot - top;
+    const out = document.createElement("canvas"); out.width = ow; out.height = oh;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, ow, oh);
+    oc.drawImage(cv, lft, top, ow, oh, 0, 0, ow, oh);
+    return out.toDataURL("image/jpeg", 0.85);
+  }catch(e){ return src; }
+}
+async function attachLabFiles(files, note){
+  status("מצרף את הבדיקות…");
+  let added = 0, failed = 0, cut = 0;
+  for (const f of files){
+    try{
+      if (isPdf(f)){
+        const {pages, total} = await pdfPageImages(f);
+        for (let i = 0; i < pages.length; i++) pages[i] = await trimBands(pages[i]);
+        pages.forEach((src, i) => cur.labs.photos.push({src, caption: pages.length > 1 ? `עמוד ${i + 1} מתוך ${total}` : ""}));
+        added += pages.length; cut += total - pages.length;
+      } else { cur.labs.photos.push({src: await trimBands(await shrink(f, 2600)), caption: ""}); added++; }
+    }catch(err){ failed++; }
+  }
+  status("");
+  touch(); renderEdit();
+  const m = $("#labAttachMsg"); if (!m) return;
+  m.hidden = false; m.classList.toggle("warn", !added);
+  m.textContent = !added ? "לא הצלחתי לפתוח את הקובץ. אפשר לצלם את הבדיקות במצלמה ולצרף את הצילום."
+    : (note ? note + " " : "") + (added === 1 ? "צורפה תמונה אחת." : `צורפו ${added} תמונות.`)
+      + (cut ? ` צורפו רק 12 העמודים הראשונים.` : "") + (failed ? " קובץ אחד לא נפתח." : "")
+      + " אפשר להוסיף כיתוב לכל תמונה, או למחוק בלחיצה על ✕. כדי להפוך תמונה לטבלה, לוחצים \"המר לטבלה\" מתחתיה.";
+  m.scrollIntoView({block:"nearest"});
+}
+
+/* ---------- a photo of lab results read into the table (OCR, user request Dec 2026) ----------
+   Tesseract runs inside the page. Its files sit next to the app (ocr/), so the photo never leaves the device;
+   the first time, the device downloads them once (about 9 MB) and the browser keeps them. */
+const OCR_BASE = new URL((/\/beta\/[^/]*$/.test(location.pathname) ? "../" : "./") + "ocr/", location.href).href;
+let ocrLib = null, ocrWorker = null, ocrProgress = null;
+function loadOcr(){
+  if (!ocrLib) ocrLib = new Promise((res, rej) => {
+    if (window.Tesseract) return res(window.Tesseract);
+    const sc = document.createElement("script"); sc.src = OCR_BASE + "tesseract.min.js";
+    sc.onload = () => window.Tesseract ? res(window.Tesseract) : rej(new Error("ocr"));
+    sc.onerror = () => rej(new Error("ocr"));
+    document.head.appendChild(sc);
+  }).catch(e => { ocrLib = null; throw e; });
+  return ocrLib;
+}
+function getOcrWorker(){
+  if (!ocrWorker) ocrWorker = loadOcr().then(T => T.createWorker("eng", 1, {
+      workerPath: OCR_BASE + "worker.min.js", corePath: OCR_BASE + "core/", langPath: OCR_BASE + "lang/", gzip: false,
+      logger: m => ocrProgress && ocrProgress(m)}))
+    .then(async w => { await w.setParameters({preserve_interword_spaces: "1"}); w.langs = "eng"; return w; })
+    .catch(e => { ocrWorker = null; throw e; });
+  return ocrWorker;
+}
+// English only first: with Hebrew on, English test names on a small screenshot came out as Hebrew words (user report, Dec 2026).
+// Hebrew is added only when the English pass finds no table (a report with Hebrew test names).
+let ocrPart = "";
+// strips overlap a little, so a row can be read twice: keep it once, the reading with more details
+function dedupLabs(found){
+  const seen = new Map(), score = r => (has(r.unit) ? 1 : 0) + (has(r.range) && !r.std ? 1 : 0), out = [];
+  for (const r of found){
+    const k = String(r.name).replace(/\s+/g, "").toLowerCase() + "|" + (parseFloat(r.value) || String(r.value).trim());
+    const old = seen.get(k);
+    if (!old){ seen.set(k, r); out.push(r); }
+    else if (score(r) > score(old)){ for (const key of Object.keys(old)) delete old[key]; Object.assign(old, r); }
+  }
+  return out;
+}
+async function ocrPass(cvs, langs){
+  const w = await getOcrWorker();
+  if (w.langs !== langs){ await w.reinitialize(langs, 1); w.langs = langs; }
+  // "sparse text": every word is found on its own and the table rows are put together here.
+  // Reading the page as lines lost whole rows of Clalit screenshots (user's report, Dec 2026).
+  await w.setParameters({preserve_interword_spaces: "1", tessedit_pageseg_mode: "11"});
+  const rows = [];
+  for (let i = 0; i < cvs.length; i++){
+    ocrPart = cvs.length > 1 ? ` (חלק ${i + 1} מתוך ${cvs.length})` : "";
+    const {data} = await w.recognize(cvs[i], {}, {text: true, blocks: true});
+    rows.push(...ocrRows(data).map(c => c.map(ocrCell).flatMap(splitValUnit)));
+  }
+  ocrPart = "";
+  // strips overlap a little: a row read twice is kept once
+  const found = dedupLabs(cleanLabs(rows.map(c => { const r = ocrLab(c); if (r) r.cells = c.length; return r; }).filter(Boolean)).map(fixOcrRow).filter(Boolean)
+    .map(r => { delete r.cells; return r; }));
+  addNoteRanges(found, rows);
+  return {rows, found};
+}
+// a result written as a word (urine strips: NEG, NORMAL, TRACE, ++)
+const TEXT_VAL = /^\.?(neg(ative)?|pos(itive)?|normal|trace|nil|absent|present|not\s+detected|detected|\+{1,4})\.?$/i;
+// "0 RBC/microl.": a number with a unit the list does not know
+const splitValUnit = c => { const m = c.match(/^([<>]?\d+(?:\.\d+)?)\s+([A-Za-zµ]+\/[A-Za-z.]+)$/); return m ? [m[1], m[2]] : [c]; };
+function ocrLab(cells){
+  let r = labFromCells(cells);
+  if (!r){
+    const i = cells.findIndex(c => TEXT_VAL.test(c.trim()));
+    const name = cells.slice(0, Math.max(0, i)).find(c => /[A-Za-z\u05d0-\u05ea]{2}/.test(c) && !TEXT_VAL.test(c));
+    if (i < 0 || !name) return null;
+    return {name, value: cells[i].replace(/^\.|\.$/g, "").toUpperCase(), unit: "", range: ""};
+  }
+  // Clalit draws the range as a bar with its two ends printed beside it: the two plain numbers after the result
+  if (!has(r.range)){
+    const vi = cells.findIndex(c => c.includes(r.value));
+    const nums = cells.slice(vi + 1).filter(c => /^\d+(?:\.\d+)?$/.test(c.trim())).map(Number);
+    if (nums.length >= 2){
+      const lo = Math.min(nums[0], nums[nums.length - 1]), hi = Math.max(nums[0], nums[nums.length - 1]);
+      if (hi > lo) r.range = `${lo}-${hi}`;
+      // a range that does not even touch the usual one was misread (a lost decimal point): leave it to the usual range
+      const st = parseRange(stdRange(r, cur.general && cur.general.sex));
+      if (st && st.lo !== null && st.hi !== null && (hi < st.lo || lo > st.hi)) r.range = "";
+    }
+  }
+  return r;
+}
+// common test names, to set right a name read with one wrong letter ("WCHC", "pT")
+const LAB_NAMES = ["WBC","RBC","HB","HGB","HCT","MCV","MCH","MCHC","RDW","PLT","MPV","NEUT","LYMPH","MONO","EOS","BASO","LUC",
+  "GLUCOSE","CREATININE","UREA","BUN","SODIUM","POTASSIUM","CALCIUM","ALT","AST","GGT","ALP","LDH","CPK","TSH","FT4","FT3","FERRITIN","IRON",
+  "TRANSFERRIN","B12","FOLATE","CHOLESTEROL","HDL","LDL","TRIGLYCERIDES","CRP","ALBUMIN","BILIRUBIN","HBA1C","ESR","PSA","INSULIN"];
+function editDist(a, b){
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// a unit read glued to its number, or with "µ" as "p" ("279K/pl", "91.2fL", "4.10M/pl"): split and set right
+const ocrCell = c => c.replace(/(^|\d|\s)([KM])\s?(?:\/\s?[piuµy]?|[iy]|\/)[lI1|]\.?(?=\s|$)/g, "$1$2/µl").replace(/^([KM])[\/iy]{0,2}[piuµy][lI1|]\.?$/, "$1/µl")
+  // a decimal point read as a space or a slash in a short number ("11 8", "54/7")
+  .replace(/^(\d{1,3})[ \/](\d{1,2})$/, "$1.$2").replace(/\bpg\/d[lL]\b/g, "µg/dL").replace(/\bg\/d[lIL1]{1,2}\b/g, "g/dl").replace(/^(\d+(?:\.\d+)?)9\/[dl4][lI14]*$/, "$1 g/dl").replace(/([KkMm])\/[pu]?[lI1|]\b/g, "$1/µl").replace(/\bg\/d[lI1]?(?![a-z])/g, "g/dl")
+  .replace(/^(\d+(?:\.\d+)?)\s*(f[lL.]?|pg|%)$/, (m, n, u) => n + " " + (u[0] === "f" ? "fL" : u))
+  .replace(/^(\d+(?:\.\d+)?)\s*([KkMm]\/µl)$/, "$1 $2");
+function fixOcrRow(r){
+  let name = r.name.replace(/^[^A-Za-z\u05d0-\u05ea(]+|[^A-Za-z0-9\u05d0-\u05ea%#)]+$/g, "");
+  if (/^[A-Za-z0-9]{1,12}$/.test(name)){
+    const up = name.toUpperCase();
+    if (!LAB_NAMES.includes(up)){
+      // the closest common name, when only one is that close ("ROW" is RDW, not IRON)
+      const near = LAB_NAMES.map(n => [n, editDist(up, n)]).filter(([n, d]) => d <= (n.length <= 3 ? 1 : 2) && Math.abs(n.length - up.length) <= 1);
+      const best = Math.min(...near.map(x => x[1])), top = near.filter(x => x[1] === best);
+      if (top.length === 1) name = top[0][0];
+    }
+  }
+  // a short name that cannot be read, beside a result in fL: the platelet volume (about 10) or the red cell volume (about 90)
+  const unit0 = String(r.unit || "");
+  if (!LAB_NAMES.includes(name.toUpperCase()) && /^[A-Za-z]{2,5}$/.test(name) && /^f[lL]$/.test(unit0)){ const v = labNum(r.value); if (v < 25) name = "MPV"; else if (v > 50) name = "MCV"; }
+  // a line of a Hebrew header read as English: many cells, no unit, no range, a name that is no test
+  if (r.cells > 5 && !has(r.unit) && !has(r.range) && !LAB_NAMES.includes(name.toUpperCase())) return null;
+  // words from a Hebrew header read as English ("ouayp'd", "ow"): not a test
+  if (/['’,;]/.test(name) && !has(r.unit)) return null;
+  if (/^[a-z]{1,3}$/.test(name) && !LAB_NAMES.includes(name.toUpperCase())) return null;
+  // a name with fewer than two letters is not a test name
+  if ((name.match(/[A-Za-z\u05d0-\u05ea]/g) || []).length < 2) return null;
+  // "µ" read as "p" or "u" ("M/pl", "K/ul"), "dl" read as "d"
+  const unit = String(r.unit || "").replace(/^([KkMm])\/[pu][lI1]$/, "$1/µl").replace(/^([gm]g?)\/d$/i, "$1/dl");
+  return Object.assign({}, r, {name, unit});
+}
+// a phone photo read better when it is big, grey and with full contrast
+// a long page (a whole report in one screenshot) is read in strips: each strip stays big enough to read
+// and small enough for a phone's memory (about 9 million pixels)
+async function ocrStrips(src){
+  const img = await imgFrom(src);
+  const w0 = img.naturalWidth, h0 = img.naturalHeight, k = Math.min(3, Math.max(1, 2400 / w0)) || 1;
+  // phones get smaller strips: a big picture can run a phone out of memory and the reading stops without a word (iPhone, Dec 2026)
+  const px = /iPhone|iPad|iPod|Android|Macintosh.*Mobile/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 5e6 : 9e6;
+  const sh = Math.max(200, Math.floor(Math.min(4000, px / (w0 * k)) / k));
+  // one ordinary screenshot is read whole (cutting it changed how the grey numbers were read); only long ones are cut
+  if (h0 <= sh || w0 * h0 * k * k <= 9e6) return [ocrCanvas(img, 0, h0, k)];
+  // cut only across empty lines between table rows: a row cut in half was misread on both sides
+  const pw = Math.min(w0, 400), pc = document.createElement("canvas"); pc.width = pw; pc.height = h0;
+  const px2 = pc.getContext("2d"); px2.drawImage(img, 0, 0, pw, h0);
+  const d = px2.getImageData(0, 0, pw, h0).data, ink = new Float32Array(h0);
+  for (let y = 0; y < h0; y++){
+    let lo = 255, hi = 0, sum = 0, n = 0;
+    for (let x = 0; x < pw; x++){ const o = (y * pw + x) * 4, v = (d[o] * 3 + d[o + 1] * 6 + d[o + 2]) / 10; sum += v; n++; if (v < lo) lo = v; if (v > hi) hi = v; }
+    const m = sum / n; let c = 0;
+    for (let x = 0; x < pw; x++){ const o = (y * pw + x) * 4, v = (d[o] * 3 + d[o + 1] * 6 + d[o + 2]) / 10; if (Math.abs(v - m) > 40) c++; }
+    ink[y] = c;
+  }
+  const out = [];
+  let y = 0;
+  while (y < h0){
+    if (h0 - y <= sh){ out.push(ocrCanvas(img, Math.max(0, y - 8), h0 - Math.max(0, y - 8), k)); break; }
+    // the emptiest line in the last 40% of the strip, the one with the widest empty band around it
+    let best = y + sh, bestScore = Infinity;
+    for (let c = y + Math.round(sh * 0.6); c < y + sh; c++){
+      let sc = 0; for (let j = -6; j <= 6; j++) sc += ink[Math.min(h0 - 1, Math.max(0, c + j))];
+      if (sc < bestScore){ bestScore = sc; best = c; }
+    }
+    const top = Math.max(0, y - 8);
+    out.push(ocrCanvas(img, top, best - top, k));
+    y = best;
+  }
+  return out;
+}
+function ocrCanvas(img, y0, h, k){
+  const w0 = img.naturalWidth;
+  const cv = document.createElement("canvas"); cv.width = Math.round(w0 * k); cv.height = Math.round(h * k);
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, 0, y0, w0, h, 0, 0, cv.width, cv.height);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height), a = d.data, hist = new Uint32Array(256);
+  for (let i = 0; i < a.length; i += 4){ const g = (a[i]*299 + a[i+1]*587 + a[i+2]*114) / 1000 | 0; a[i] = g; hist[g]++; }
+  const n = a.length / 4; let lo = 0, hi = 255, c = 0;
+  while (lo < 255 && (c += hist[lo]) < n * 0.01) lo++;
+  c = 0; while (hi > 0 && (c += hist[hi]) < n * 0.01) hi--;
+  // a screenshot (mostly white paper): pale grey print, such as Clalit's range numbers, is made dark enough to read
+  let mid = 0; for (c = 0; mid < 255 && (c += hist[mid]) < n * 0.5; mid++);
+  if (mid >= 235 && hi - lo > 60) lo = Math.max(lo, 150);
+  const sc = hi > lo ? 255 / (hi - lo) : 1;
+  for (let i = 0; i < a.length; i += 4){ const g = Math.max(0, Math.min(255, (a[i] - lo) * sc)); a[i] = a[i+1] = a[i+2] = g; }
+  ctx.putImageData(d, 0, 0);
+  return cv;
+}
+// the words of the photo as table rows: lines that sit side by side are one row; a wide gap starts a new cell
+function ocrRows(data){
+  const lines = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []){
+    const ws = (l.words || []).map(w => ({s: w.text.replace(BIDI_RE, "").trim(), x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1})).filter(w => w.s && !/^[|\[\]{}_—–-]+$/.test(w.s));
+    if (ws.length) lines.push({y0: Math.min(...ws.map(w => w.y0)), y1: Math.max(...ws.map(w => w.y1)), ws});
+  }
+  lines.sort((a, b) => a.y0 - b.y0);
+  const rows = [];
+  for (const l of lines){
+    // words read one by one: those that share at least a third of their height sit on one table row
+    const r = rows.find(r => Math.min(r.y1, l.y1) - Math.max(r.y0, l.y0) > 0.33 * Math.min(r.y1 - r.y0, l.y1 - l.y0));
+    if (r){ r.ws.push(...l.ws); r.y0 = Math.min(r.y0, l.y0); r.y1 = Math.max(r.y1, l.y1); } else rows.push({...l, ws: [...l.ws]});
+  }
+  return rows.map(r => {
+    const hs = r.ws.map(w => w.y1 - w.y0).sort((a, b) => a - b), h = hs[hs.length >> 1] || 20;
+    const ws = r.ws.sort((a, b) => b.x1 - a.x1), groups = [];   // right to left, the way the table is read
+    for (const w of ws){ const g = groups[groups.length - 1];
+      if (g && g[g.length - 1].x0 - w.x1 < h * 1.1) g.push(w); else groups.push([w]); }
+    // a Latin name split at a wide space ("GLUCOSE -   U STRIP"): one cell again
+    for (let i = groups.length - 1; i > 0; i--){
+      const a = groups[i - 1], b = groups[i], ta = a.map(w => w.s).join(" "), tb = b.map(w => w.s).join(" ");
+      if (/^[A-Za-z][A-Za-z ()\-.]*$/.test(ta) && /^[A-Za-z(][A-Za-z ()\-.]*$/.test(tb) && !TEXT_VAL.test(ta) && !TEXT_VAL.test(tb) && a[a.length - 1].x0 - b[0].x1 < h * 4){
+        groups.splice(i - 1, 2, [...a, ...b]);
+      }
+    }
+    // inside one cell, English words read left to right
+    return groups.map(g => (/[\u05d0-\u05ea]/.test(g.map(w => w.s).join("")) ? g : [...g].reverse()).map(w => w.s).join(" "))
+      .map(c => fixHebrew(c.replace(/(\d),(\d)/g, "$1.$2")))
+      // a name glued to its result in one cell ("279 K/pl PLT"): two cells
+      .flatMap(c => { const m = c.match(/^(\d\S*(?:\s+\S+)?)\s+([A-Za-z]{2,}[A-Za-z0-9 ()\-]*)$/) || c.match(/^([A-Za-z]{2,}[A-Za-z0-9 ()\-]*?)\s+(\d\S*(?:\s+\S+)?)$/);
+        if (!m) return [c];
+        const unitish = x => UNIT_RE.test(x.replace(/\s/g, "").toLowerCase()) || /^[KkMm]\/[pu]?[lI1]$|^f[lL.]?$|^pg$/.test(x.trim());
+        if (unitish(m[2]) || unitish(m[1])) return [c];
+        // the name keeps its place in the row: right of the number in "279 K/pl PLT", so it is read first
+        return /^\d/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; });
+  });
+}
+async function labOcr(i){
+  const ph = cur && cur.labs.photos[i]; if (!ph || !ph.src) return;
+  const m = $("#labAttachMsg"), say = (t, warn) => { if (!m) return; m.hidden = false; m.classList.toggle("warn", !!warn); m.textContent = t; };
+  document.querySelectorAll(".ocr-btn").forEach(x => x.disabled = true);
+  say("מכין את הקריאה… בפעם הראשונה במכשיר הזה מורידים את כלי הקריאה (כ־9MB).");
+  // every step reports what it is doing and how far it got; a step that says nothing for a long time is stopped (user's iPhone hung, Dec 2026)
+  let last = Date.now();
+  ocrProgress = p => { last = Date.now(); const pc = Math.round((p.progress || 0) * 100);
+    if (p.status === "recognizing text") say(`קורא את הצילום${ocrPart}… ${pc}%`);
+    else if (/loading.*(core|tesseract)/i.test(p.status)) say(`מוריד את כלי הקריאה… ${pc ? pc + "%" : ""} (פעם אחת בכל מכשיר)`);
+    else if (/traineddata|language/i.test(p.status)) say(`מוריד את מילון הקריאה… ${pc ? pc + "%" : ""} (פעם אחת בכל מכשיר)`);
+    else if (/initializ/i.test(p.status)) say("מפעיל את כלי הקריאה…"); };
+  let watch, gaveUp = false;
+  const stuck = new Promise((_, rej) => { watch = setInterval(() => { if (Date.now() - last > 90000){ gaveUp = true; rej(new Error("stuck")); } }, 2000); });
+  try{
+    const run = (async () => {
+      const cv = await ocrStrips(ph.src); last = Date.now();
+      let pass = await ocrPass(cv, "eng");
+      // Hebrew is tried only when the English pass found no table at all
+      if (!pass.found.length){ const heb = await ocrPass(cv, "heb+eng"); if (heb.found.length > pass.found.length) pass = heb; }
+      return pass;
+    })();
+    run.catch(() => {});
+    let pass = await Promise.race([run, stuck]);
+    const found = pass.found, text = pass.rows.map(r => r.join(" ")).join("\n");
+    if (!found.length){ say("לא הצלחתי לקרוא טבלה מהצילום הזה. כדאי לצלם שוב: ישר מעל הדף, קרוב, ובאור טוב. אפשר גם להשאיר אותו כתמונה, הוא יופיע במסמך כמו שהוא.", true); return; }
+    say("");  m && (m.hidden = true);
+    // a decimal point lost in the photo ("76" for "7.6"): when the usual range says so, put it back and mark the row to check
+    const sex = cur.general && cur.general.sex;
+    for (const r of found){
+      const rg = parseRange(has(r.range) ? r.range : stdRange(r, sex)), v = labNum(r.value);
+      if (!rg || !/^\d{2,3}$/.test(r.value) || !isFinite(v)) continue;
+      const hi = rg.hi ?? rg.lo * 3, lo = rg.lo ?? 0;
+      if (v > hi * 4 && v / 10 >= lo * 0.5 && v / 10 <= hi * 1.5){ r.value = String(v / 10); r.dot = true; }
+    }
+    found.splice(0, found.length, ...dedupLabs(found));
+    // ranges that the photo does not show (Clalit draws them as pictures): the usual one, so the graph is drawn
+    for (const r of found) if (!has(r.range)){ const st = stdRange(r, sex); if (st){ r.range = st; r.std = true; } }
+    ocrReview(ph.src, found, findDate(text), i);
+  }catch(err){
+    // a reader that hung is closed, so the next try starts clean
+    if (gaveUp && ocrWorker){ const w = ocrWorker; ocrWorker = null; w.then(x => x.terminate()).catch(() => {}); }
+    say(gaveUp ? "הקריאה נתקעה ועצרתי אותה. בדקו שיש חיבור לאינטרנט ולחצו שוב \"המר לטבלה\". אם זה חוזר, אפשר להשאיר את הצילום כתמונה, הוא יופיע במסמך כמו שהוא."
+      : "הקריאה לא הצליחה. בדקו שיש חיבור לאינטרנט (בפעם הראשונה צריך להוריד את כלי הקריאה) ונסו שוב.", true);
+  }finally{
+    clearInterval(watch); ocrProgress = null; document.querySelectorAll(".ocr-btn").forEach(x => x.disabled = false);
+  }
+}
+// the review screen: the photo on top, the rows below, each one can be fixed or removed before it goes into the table
+function ocrReview(src, rows, date, photoIndex){
+  let box = $("#ocrBox");
+  if (!box){ box = document.createElement("div"); box.className = "modal"; box.id = "ocrBox"; document.body.appendChild(box); }
+  const row = r => `<div class="lab-row ocr-row${has(r.range) ? "" : " no-rng"}${r.dot ? " dot" : ""}"><input type="text" value="${esc(r.name)}" placeholder="בדיקה" aria-label="בדיקה"><input type="text" value="${esc(r.value)}" placeholder="תוצאה" aria-label="תוצאה"><input type="text" value="${esc(r.unit)}" placeholder="יחידות" aria-label="יחידות"><input type="text" value="${esc(r.range)}" placeholder="טווח תקין" aria-label="טווח תקין"><div class="tools"><button type="button" class="ic x" data-ocr="del" title="למחוק שורה" aria-label="למחוק שורה">✕</button></div></div>`;
+  box.innerHTML = `<div class="modal-box ocr-box" role="dialog" aria-modal="true" aria-labelledby="ocrTitle">
+    <div class="modal-head"><h2 id="ocrTitle">בדיקת הטבלה מול הצילום</h2><button type="button" class="ic" data-ocr="cancel" title="סגירה" aria-label="סגירה">✕</button></div>
+    <div class="ocr-img"><img src="${esc(safeSrc(src))}" alt="צילום הבדיקות"></div>
+    <div class="note">נמצאו ${rows.length} שורות. השוו כל שורה לצילום ותקנו מה שנקרא לא נכון, במיוחד נקודות עשרוניות. שורה מיותרת מוחקים ב־✕.${rows.some(r => r.dot) ? ` <b>בשורות שהתוצאה שלהן מסומנת בכתום הוספתי נקודה עשרונית שנראתה חסרה בצילום. בדקו אותן.</b>` : ""}${rows.some(r => r.std) ? ` טווחים שלא הופיעו בצילום מילאתי לפי הטווח המקובל, כדאי לוודא מול הדו״ח.` : ""}${rows.some(r => !has(r.range)) ? ` <b>בשורות המסומנות בכתום לא נקרא טווח תקין, ובלעדיו לא יוצג גרף. אפשר להקליד אותו מהצילום.</b>` : ""}</div>
+    <label class="fld ocr-date"><span>תאריך הבדיקות</span><input type="text" inputmode="numeric" id="ocrDate" value="${esc(date)}" placeholder="למשל 02/11/2026"></label>
+    <div id="ocrRows">${rows.map(row).join("")}</div>
+    <div class="adders"><button type="button" class="btn small" data-ocr="add">+ הוספת שורה</button></div>
+    <div class="adders ocr-go"><button type="button" class="btn primary" data-ocr="ok">אישור והוספה לטבלה</button><button type="button" class="btn" data-ocr="cancel">ביטול</button></div>
+  </div>`;
+  box.hidden = false; document.body.style.overflow = "hidden"; box.scrollTop = 0;
+  const close = () => { box.hidden = true; document.body.style.overflow = ""; };
+  box.onclick = e => {
+    const b = e.target.closest("[data-ocr]"); if (!b) return;
+    const a = b.dataset.ocr;
+    if (a === "del") b.closest(".ocr-row").remove();
+    else if (a === "noop") return;
+    else if (a === "add") $("#ocrRows").insertAdjacentHTML("beforeend", row({name:"", value:"", unit:"", range:""}));
+    else if (a === "cancel") close();
+    else if (a === "ok"){
+      const got = [...box.querySelectorAll(".ocr-row")].map(el => { const [name, value, unit, range] = [...el.querySelectorAll("input")].map(x => x.value.trim()); return {name, value, unit, range}; })
+        .filter(r => r.name || r.value);
+      const d = $("#ocrDate").value.trim();
+      close();
+      if (got.length){
+        // the results are now a table with graphs: the photo stays in the case, but not in the document (it can be turned back on)
+        const ph = cur.labs.photos[photoIndex]; if (ph) ph.hide = true;
+        addLabs(got, d);
+        const m = $("#labAttachMsg");
+        if (m){ m.hidden = false; m.classList.remove("warn"); m.textContent = "הבדיקות נוספו לטבלה, והצילום הוסתר מהמסמך כדי שלא יופיע פעמיים. כדי להציג אותו בכל זאת, מסמנים \"להציג במסמך\" מתחתיו."; }
+      }
+    }
+  };
 }
 $("#edit").addEventListener("change", async e => {
   if (e.target.id !== "labFile") return;
   const f = e.target.files[0]; if (!f || !cur) return;
   status("קורא את קובץ הבדיקות…");
   try{
-    if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)){
+    if (isPdf(f)){
       const lines = await pdfLines(f);
-      const found = leumitRanges(lines);
+      const found = cleanLabs(leumitRanges(lines));
       addNoteRanges(found, lines);
       // one or two stray hits mean this is a letter or summary, not a results table
       const text = lines.map(l => l.join(" ")).join("\n");
       // a short report (one or two tests) is fine when the page has a results-table header
       const table = /שם\s*ה?בדיקה|test\s*name|reference\s*range/i.test(text);
-      addLabs(found.length >= 3 || (found.length && table) ? found : [], text);
+      // lines with a result number beside unreadable text: the font hides its letters, so the table cannot be trusted
+      const bad = lines.filter(l => l.some(garbled) && l.some(c => VAL_RE.test(c.trim()))).length;
+      const ok = (found.length >= 3 || (found.length && table)) && bad <= found.length * 0.3;
+      // could not read a table (a scan, a photo saved as PDF, or text that comes out garbled): attach the pages as they are
+      if (!ok){ status(""); await attachLabFiles([f], "לא הצלחתי לקרוא מהקובץ הזה טבלה ברורה, אז צירפתי אותו כמו שהוא, כתמונה. כך הוא יופיע במסמך בדיוק כמו המקור."); return; }
+      addLabs(found, text, f);
     } else {
-      const t = await f.text(); addLabs(labsFromText(t), t);
+      const t = fixHebrew(await f.text()); addLabs(cleanLabs(labsFromText(t)), t);
     }
     status("");
   }catch(err){
     status(""); const msg = $("#labMsg"); msg.hidden = false; msg.classList.add("warn");
-    msg.textContent = "לא הצלחתי לפתוח את הקובץ. ודאו שזה קובץ PDF של תוצאות בדיקות.";
+    msg.textContent = "לא הצלחתי לפתוח את הקובץ. אפשר לצרף אותו כצילום בכפתור \"צירוף הבדיקות\" למעלה.";
   }
+});
+// a lab picture can stay in the case but out of the document (when its results are already in the table)
+$("#edit").addEventListener("change", e => {
+  const t = e.target; if (!t.dataset || t.dataset.labshow === undefined || !cur) return;
+  const ph = cur.labs.photos[+t.dataset.labshow]; if (!ph) return;
+  ph.hide = !t.checked; touch(); renderEdit();
+});
+// attach lab reports as they are: photos, and each PDF page as a picture (nothing is read or changed)
+$("#edit").addEventListener("change", async e => {
+  if (e.target.id !== "labAttach") return;
+  const files = [...e.target.files]; if (!files.length || !cur) return;
+  await attachLabFiles(files);
 });
 $("#edit").addEventListener("change", async e => {
   const inpEl = e.target; if (!inpEl.dataset || !inpEl.dataset.photoPath) return;
@@ -2145,7 +2628,7 @@ function liList(items, titleAlone){
     : `<li>${esc((has(it.text) ? it.text : it.title).trim())}</li>`).join("")}</ul>`;
 }
 function photoRow(arr, cls, capKey){
-  const ps = arr.map((p,i) => [p,i]).filter(([p]) => p.src);
+  const ps = arr.map((p,i) => [p,i]).filter(([p]) => p.src && !p.hide);
   if (!ps.length) return "";
   // teaching version: an optional black bar over the eyes (p.eye = its height on the photo, in %)
   const img = p => `<img src="${esc(safeSrc(p.src))}" alt="">`;
@@ -2236,7 +2719,7 @@ function buildDoc(c, o = {}){
   const labs = c.labs.rows.filter(r => has(r.name) || has(r.value)).map((r,i) => [r,i]).sort((a,b) => (has(a[0].date) ? 0 : 1) - (has(b[0].date) ? 0 : 1) || a[1] - b[1]).map(x => x[0])
     // a result saved without a range (older cases, typed by hand) gets the usual range, so its scale is drawn
     .map(r => has(r.range) ? r : Object.assign({}, r, {range: stdRange(r, c.general && c.general.sex)}));
-  const lp = photoRow(c.labs.photos, "sym", "caption");
+  const lp = photoRow(c.labs.photos, "labpages", "caption");
   if (labs.length || lp){
     h += sec("ז", "בדיקות מעבדה" + (has(c.labs.date) && !labs.some(r => has(r.date)) ? ` (${c.labs.date.trim()})` : ""));
     if (labs.some(r => parseRange(r.range))) h += `<div class="lab-legend"><span><i class="ok"></i>בטווח</span><span><i class="low"></i>נמוך</span><span><i class="high"></i>גבוה</span><span class="sep">|</span><span>הירוק = טווח הייחוס</span></div>`;
@@ -2250,9 +2733,10 @@ function buildDoc(c, o = {}){
 /* lab rows: read the reference range ("70-100", "<200", ">40") and place the value on a bar */
 const labNum = v => { const m = String(v ?? "").replace(",", ".").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
 function parseRange(r){
-  const t = String(r || "").replace(/\s/g, "").replace(/[–—]/g, "-").replace(",", ".");
+  // a range read from a photo may come in brackets, with a comma for a decimal point, or the wrong way round ("11-4.5")
+  const t = String(r || "").replace(BIDI_RE, "").replace(/\s/g, "").replace(/^[(\[]+|[)\]]+$/g, "").replace(/[–—]/g, "-").replace(/(\d),(\d)/g, "$1.$2");
   let m;
-  if ((m = t.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)/))) return {lo:+m[1], hi:+m[2]};
+  if ((m = t.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)/))) return +m[1] <= +m[2] ? {lo:+m[1], hi:+m[2]} : {lo:+m[2], hi:+m[1]};
   if ((m = t.match(/^(?:<|≤|<=|עד)(\d+(?:\.\d+)?)/))) return {lo:null, hi:+m[1]};
   if ((m = t.match(/^(?:>|≥|>=|מעל)(\d+(?:\.\d+)?)/))) return {lo:+m[1], hi:null};
   return null;
@@ -2288,7 +2772,7 @@ function labRow(r){
 let teachOn = false;
 function teachOpts(c){
   const t = c.teach || (c.teach = {});
-  for (const [k, v] of Object.entries({ageRange:false, dates:true, nums:true, eyes:false, residence:"", occupation:"", names:""})) if (t[k] === undefined) t[k] = v;
+  for (const [k, v] of Object.entries({ageRange:false, dates:true, nums:true, eyes:false, labDocs:true, residence:"", occupation:"", names:""})) if (t[k] === undefined) t[k] = v;
   if (!t.eye || typeof t.eye !== "object") t.eye = {};
   return t;
 }
@@ -2341,6 +2825,8 @@ function teachCase(c){
     for (const r of x.labs.rows) if (has(r.date)) r.date = agoText(c.labs.rows[x.labs.rows.indexOf(r)].date, now) || "";
     if (has(c.labs.date)) x.labs.date = agoText(c.labs.date, now);
   }
+  // a photographed lab report shows the name and ID number at the top
+  if (t.labDocs) x.labs.photos = [];
   if (t.eyes) x.mainPhotos.forEach((p, i) => { if (p.src) p.eye = typeof t.eye[i] === "number" ? t.eye[i] : 40; });
   return x;
 }
@@ -2358,7 +2844,7 @@ function syncTeach(){
   if (teachOn){
     const t = teachOpts(cur);
     $("#tRes").value = t.residence; $("#tOcc").value = t.occupation; $("#tNames").value = t.names;
-    $("#tAge").checked = t.ageRange; $("#tDates").checked = t.dates; $("#tNums").checked = t.nums; $("#tEyes").checked = t.eyes;
+    $("#tAge").checked = t.ageRange; $("#tDates").checked = t.dates; $("#tNums").checked = t.nums; $("#tEyes").checked = t.eyes; $("#tLabDocs").checked = t.labDocs;
   }
 }
 function openPreview(){
@@ -2371,7 +2857,7 @@ $("#teachBtn").addEventListener("click", () => { if (!cur) return; teachOn = !te
 [["tRes","residence"],["tOcc","occupation"],["tNames","names"]].forEach(([id, k]) => $("#" + id).addEventListener("input", e => {
   if (!cur) return; teachOpts(cur)[k] = e.target.value; touch(); renderDoc();
 }));
-[["tAge","ageRange"],["tDates","dates"],["tNums","nums"],["tEyes","eyes"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
+[["tAge","ageRange"],["tDates","dates"],["tNums","nums"],["tEyes","eyes"],["tLabDocs","labDocs"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
   if (!cur) return; teachOpts(cur)[k] = e.target.checked; touch(); renderDoc();
 }));
 // teaching version with the eye bar: a tap on a photo of the general details moves the bar to that height
@@ -2554,7 +3040,8 @@ function marks(){
   ed.querySelectorAll(".st-btn").forEach((b,i) => { if (i < 7) b.classList.toggle("done", filled(ss[i])); });
   ed.querySelectorAll(".finish .sum button").forEach((b,i) => {
     const ok = filled(ss[i]), s = b.querySelector(".s-st");
-    s.className = "s-st " + (ok ? "ok" : "no"); s.textContent = ok ? "✓ מולא" : "עוד לא מולא";
+    // lab tests are optional: an empty step is not a missing one
+    s.className = "s-st " + (ok ? "ok" : i === 6 ? "" : "no"); s.textContent = ok ? "✓ מולא" : i === 6 ? "לא חובה" : "עוד לא מולא";
   });
 }
 function go(n, scroll){
