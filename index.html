@@ -534,6 +534,8 @@ html[data-theme="dark"] .sys-opt,html[data-theme="dark"] .out-opt,html[data-them
 html[data-theme="dark"] .ph .img{background:#161d19}
 html[data-theme="dark"] .sleep-total{background:#1d2638;color:#b9c8ea}
 html[data-theme="dark"] .el-bar{background:#26302a}
+html[data-theme="dark"] .pct-btn{background:#1f2823;color:var(--ink);border-color:#4a5a51}
+html[data-theme="dark"] .pct-btn.empty{color:var(--muted)}
 html[data-theme="dark"] .el-bar .rest{background:repeating-linear-gradient(45deg,#2b3630 0 4px,#212a25 4px 8px)}
 html[data-theme="dark"] .st-bar{background:#2b3530}
 html[data-theme="dark"] .st-btn.done .st-dot{border-color:#3f6b52}
@@ -1117,7 +1119,7 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
 
 /* ---------- constants ---------- */
 // the list shown in the "+ הוספת מערכת" picker
-const MED_LIST = ["תרופות","תוספים","חיסונים","עישון","סמים"];
+const MED_LIST = ["תרופות","תוספים","חיסונים","עישון","משני תודעה"];
 const MEAL_LIST = ["בוקר","ביניים","צהריים","אחר הצהריים","ערב","לילה"];
 // meals are kept in time-of-day order; names not on the list stay after them in the order added
 const mealRank = d => { const i = MEAL_LIST.indexOf((d.meal || "").trim()); return i < 0 ? MEAL_LIST.length : i; };
@@ -1260,12 +1262,15 @@ const LIFE = [
   {key:"spirit",    title:"רגש/נפש",     fields:[["mood","רגשות ומצב רוח"],["stress","לחצים, פחדים ודאגות"],["soul","רוח, אמונה ומשמעות"],["notes","עוד במילים חופשיות"]]}
 ];
 // the four elements as percentages of the whole (meant to total 100%)
-const ELEMENTS = [["p_fire","אש","#c0532b"],["p_earth","עפר","#8a6538"],["p_air","רוח","#c49a1c"],["p_water","מים","#2f6c9e"]];
+// form order, top to bottom: רוח, אש, מים, עפר (so from the bottom up it reads עפר, מים, אש, רוח — user request)
+const ELEMENTS = [["p_air","רוח","#c49a1c"],["p_fire","אש","#c0532b"],["p_water","מים","#2f6c9e"],["p_earth","עפר","#8a6538"]];
+// in the document the elements are always sorted by size: largest first (right, in RTL) to smallest (left)
+const elSorted = g => ELEMENTS.filter(([k]) => pct(g[k]) > 0).sort((a,b) => pct(g[b[0]]) - pct(g[a[0]]));
 const pct = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; };
 const elTotal = g => ELEMENTS.reduce((t,[k]) => t + pct(g[k]), 0);
-function elBar(g){
+function elBar(g, sorted){
   const tot = elTotal(g);
-  return `<div class="el-bar">${ELEMENTS.filter(([k]) => pct(g[k]) > 0).map(([k,name,col]) => `<span style="flex:${pct(g[k])} 0 0;background:${col}" title="${name} ${pct(g[k])}%"></span>`).join("")}${tot < 100 ? `<span class="rest" style="flex:${100 - tot} 0 0"></span>` : ""}</div>`;
+  return `<div class="el-bar">${(sorted ? elSorted(g) : ELEMENTS.filter(([k]) => pct(g[k]) > 0)).map(([k,name,col]) => `<span style="flex:${pct(g[k])} 0 0;background:${col}" title="${name} ${pct(g[k])}%"></span>`).join("")}${tot < 100 ? `<span class="rest" style="flex:${100 - tot} 0 0"></span>` : ""}</div>`;
 }
 // physical activities and hobbies: a list, each row {kind:"activity"|"hobby", name, detail}
 const ACT_KINDS = {activity:{title:"פעילות גופנית", name:"סוג הפעילות", detail:"תדירות ומשך"}, hobby:{title:"תחביבים", name:"תחביב", detail:"פירוט (לא חובה)"}};
@@ -1299,8 +1304,8 @@ function normalize(c){
   for (const k of Object.keys(base.general)) if (c.general[k] === undefined) c.general[k] = "";
   if (typeof c.bsd !== "boolean") c.bsd = true;
   // the short-lived 1–5 element ratings become shares of 100%
-  { const g0 = c.general, old = ["fire","earth","air","water"].map(k => +g0["el_" + k] || 0), sum = old.reduce((a,b) => a + b, 0);
-    if (sum && ELEMENTS.every(([k]) => !has(g0[k]))) ELEMENTS.forEach(([k], i) => { g0[k] = old[i] ? String(Math.round(old[i] / sum * 100)) : ""; });
+  { const g0 = c.general, old = k => +g0["el_" + k.slice(2)] || 0, sum = ELEMENTS.reduce((a,[k]) => a + old(k), 0);
+    if (sum && ELEMENTS.every(([k]) => !has(g0[k]))) ELEMENTS.forEach(([k]) => { g0[k] = old(k) ? String(Math.round(old(k) / sum * 100)) : ""; });
     ["fire","earth","air","water"].forEach(k => delete g0["el_" + k]); }
   // older files: drinks in "dietItems", sleep/activity/relations as free topics in "lifestyle", meal notes
   if (!hadLife){
@@ -1664,7 +1669,7 @@ function renderEdit(){
     <div class="adders" style="margin-top:12px"><button type="button" class="btn primary" data-act="add-system">+ הוספת מערכת</button></div></section>`;
 
   // ד
-  h += `<section class="card"><h2><span class="letter">ד</span>תרופות, תוספים, סמים</h2>
+  h += `<section class="card"><h2><span class="letter">ד</span>תרופות, תוספים, משני תודעה</h2>
     ${c.meds.length ? "" : `<div class="note" style="margin-top:0">עדיין לא נבחר סוג. לחצו על "+ הוספת שורה" ובחרו מהרשימה.</div>`}
     ${c.meds.map((it,i)=>`<div class="item">${inp(`meds.${i}.title`,"סוג")}${area(`meds.${i}.text`,"פירוט")}${tools(`meds.${i}`)}</div>`).join("")}
     <div class="adders"><button type="button" class="btn primary" data-act="add-med">+ הוספת שורה</button></div></section>`;
@@ -3095,6 +3100,9 @@ function buildDoc(c, o = {}){
     h += mp;
   }
 
+  // the free description (filled in step א) is printed right above the goals (user request); no letter of its own
+  if (has(c.story)) h += `<div class="sec">תיאור המקרה</div><div class="para">${esc(c.story.trim())}</div>`;
+
   // ב
   // a goal keeps the number of its place in the editor; an empty goal is not printed
   const goals = c.goals.map((x,i) => [x,i]).filter(([x]) => has(x.title));
@@ -3112,7 +3120,7 @@ function buildDoc(c, o = {}){
 
   // ד
   const meds = liList(c.meds);
-  if (meds){ h += sec("ד", "תרופות, תוספים, סמים"); h += meds; }
+  if (meds){ h += sec("ד", "תרופות, תוספים, משני תודעה"); h += meds; }
 
   // ה
   const diet = sortMeals(c.diet.filter(d => has(d.text)));
@@ -3135,14 +3143,12 @@ function buildDoc(c, o = {}){
   }
 
   // ו
-  const els = ELEMENTS.filter(([k]) => pct(c.general[k]) > 0);
+  const els = elSorted(c.general);
   if (els.length){
     h += sec("ו", "יסודות");
-    h += `<div class="elems-pr">${elBar(c.general)}<div class="el-legend">${els.map(([k,name,col]) => `<span><i style="background:${col}"></i>${name} ${pct(c.general[k])}%</span>`).join("")}</div></div>`;
+    h += `<div class="elems-pr">${elBar(c.general, true)}<div class="el-legend">${els.map(([k,name,col]) => `<span><i style="background:${col}"></i>${name} ${pct(c.general[k])}%</span>`).join("")}</div></div>`;
   }
 
-  // the free description is filled in step א but printed last, right before the lab tests (user request); no letter of its own
-  if (has(c.story)) h += `<div class="sec">תיאור המקרה</div><div class="para">${esc(c.story.trim())}</div>`;
 
   // ז
   // rows without a date print last (same order as in the editor)
