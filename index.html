@@ -3,7 +3,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="theme-color" content="#1f5a3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="הצגת מקרה">
@@ -1542,7 +1542,7 @@ function renderEdit(){
   $("#edit").querySelectorAll("textarea").forEach(grow);
   window.scrollTo(0, y);
 }
-function grow(t){ t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
+function grow(t){ const y = window.scrollY; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; if (window.scrollY !== y) window.scrollTo(0, y); }
 
 /* ---------- editor events ---------- */
 $("#edit").addEventListener("input", e => {
@@ -3228,7 +3228,7 @@ let step = 0, busy = false, fromHome = true;
 const hdr = document.querySelector(".app-header");
 const setTop = () => document.documentElement.style.setProperty("--hdr", hdr.offsetHeight + "px");
 setTop(); addEventListener("resize", setTop);
-const grow = t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
+const grow = t => { const y = window.scrollY; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; if (window.scrollY !== y) window.scrollTo(0, y); };
 const secs = () => [...ed.querySelectorAll(":scope > section.card")];
 function filled(sec){
   if (!sec) return false;
@@ -3300,6 +3300,68 @@ ed.addEventListener("click", e => {
 });
 ed.addEventListener("input", marks); ed.addEventListener("change", marks);
 }
+</script>
+<style>
+/* phone keyboard open: the top bars stop following the page, so they do not cover the field being typed in */
+html.kb .app-header,html.kb .stepper{position:static}
+html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
+</style>
+<script>
+// Keep the field being typed in visible above the on-screen keyboard (iPhone Safari + Android Chrome).
+(function(){
+  const root = document.documentElement, vv = window.visualViewport;
+  const touch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+  if (!touch) return;
+  const NOKB = /^(checkbox|radio|button|submit|reset|file|range|color|image|hidden)$/;
+  const isField = t => !!t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !NOKB.test(t.type)) || t.isContentEditable);
+  const band = () => vv ? {top: vv.offsetTop, bottom: vv.offsetTop + vv.height} : {top: 0, bottom: innerHeight};
+  function scroller(el){
+    for (let p = el.parentElement; p && p !== document.body && p !== root; p = p.parentElement){
+      const o = getComputedStyle(p).overflowY;
+      if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
+    }
+    return null;
+  }
+  function setKb(){
+    if (!vv) return;
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+    root.style.setProperty("--kb", kb + "px");
+  }
+  function ensure(el){
+    if (!el || el !== document.activeElement) return;
+    const b = band(), M = 14;
+    let r = el.getBoundingClientRect(), top = r.top, bottom = r.bottom;
+    const list = el.parentElement && el.parentElement.querySelector(":scope > .combo-list:not([hidden])");
+    if (list) bottom = Math.max(bottom, list.getBoundingClientRect().bottom);
+    if (el.tagName === "TEXTAREA" && bottom - top > b.bottom - b.top - 2 * M){
+      // tall text box: show the part where the cursor is (usually the end while typing)
+      if (el.selectionEnd >= el.value.length - 1) top = bottom - (b.bottom - b.top - 2 * M);
+      else bottom = top + (b.bottom - b.top - 2 * M);
+    }
+    let d = 0;
+    if (bottom > b.bottom - M) d = bottom - (b.bottom - M);
+    if (top - d < b.top + M) d = top - (b.top + M);
+    if (Math.abs(d) < 2) return;
+    const sc = scroller(el);
+    if (sc) sc.scrollTop += d; else window.scrollBy(0, d);
+  }
+  let timers = [];
+  document.addEventListener("focusin", e => {
+    if (!isField(e.target)) return;
+    root.classList.add("kb"); setKb();
+    timers.forEach(clearTimeout);
+    timers = [60, 320, 650].map(ms => setTimeout(() => { setKb(); ensure(e.target); }, ms));
+  });
+  document.addEventListener("focusout", () => setTimeout(() => {
+    if (isField(document.activeElement)) return;
+    root.classList.remove("kb"); root.style.removeProperty("--kb");
+  }, 120));
+  let raf = 0;
+  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { setKb(); if (isField(document.activeElement)) ensure(document.activeElement); }); };
+  if (vv) vv.addEventListener("resize", later);
+  addEventListener("resize", later);
+  document.addEventListener("input", e => { if (e.target === document.activeElement && isField(e.target)) later(); });
+})();
 </script>
 </body>
 </html>
