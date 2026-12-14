@@ -89,6 +89,11 @@ const CONFIG = {
   messagingSenderId: "548800834777",
   appId: "1:548800834777:web:21d9f5f6c9a9031c01a2c8"
 };
+// no internet, or the Firebase files were blocked: say so instead of "טוען…" forever
+if (!window.firebase) {
+  document.getElementById('app').innerHTML = '<p class="center">מסך הניהול לא נטען. בדקו שיש חיבור לאינטרנט ורעננו את הדף.</p>';
+  throw new Error('firebase not loaded');
+}
 firebase.initializeApp(CONFIG);
 const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue, TS = firebase.firestore.Timestamp;
 try { auth.languageCode = 'he'; } catch {}
