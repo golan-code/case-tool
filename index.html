@@ -214,6 +214,16 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .ff-warn{background:var(--amber-soft);color:var(--amber);border-radius:7px;padding:6px 9px;margin-top:6px;font-size:13.5px}
 .ff-sum{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 4px}.ff-sum td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}.ff-sum td:first-child{color:var(--muted);width:46%}
 .ff-help{margin-inline-start:0}
+/* help: photos + add to home screen (user request, Dec 2026) */
+.hlp-steps{margin:0 0 8px;padding-inline-start:22px;font-size:14.5px;line-height:1.55}.hlp-steps li{margin:0 0 6px}
+.hlp-dev{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.hlp-dev > summary{cursor:pointer;font-weight:700;color:var(--green);font-size:15.5px;padding:2px 0}
+.hlp-dev[open] > summary{margin-bottom:6px}
+.hlp-dev.mine{border-right:4px solid var(--green)}
+.hlp-key{display:inline-block;min-width:1.4em;padding:0 5px;border:1px solid var(--line);border-radius:6px;background:#f6f8f7;text-align:center;font-weight:700}
+.hlp-ok{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.home-help{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 14px}
+#infoBody .ff-where{font-size:13px;color:var(--muted);margin:0 0 6px}
 .info-list{margin:0;padding-inline-start:20px;font-size:14.5px;line-height:1.5}.info-list li{margin:0 0 8px}.info-list b{color:var(--green)}
 .modal{position:fixed;inset:0;z-index:20;background:rgba(20,30,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px 24px;overflow-y:auto}
 .modal[hidden]{display:none}
@@ -559,6 +569,10 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
       <button class="btn primary" type="button" id="newCase">תיק חדש</button>
       <button class="btn" type="button" id="importBtn">פתיחת קובץ תיק</button>
       <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
+    </div>
+    <div class="home-help">
+      <button type="button" class="info-btn ff-help" data-info="photos" aria-haspopup="dialog">📷 איך מעלים תמונות?</button>
+      <button type="button" class="info-btn ff-help" data-info="install" id="a2hsBtn" aria-haspopup="dialog">📲 הוספה למסך הבית</button>
     </div>
     <div id="caseList" class="case-list"></div>
     <div class="note" id="storageNote">המידע נשמר רק בדפדפן במכשיר הזה, ולא נשלח לשום מקום. כדי לגבות תיק או להעביר אותו למכשיר אחר, לחצו בתוך התיק על "שמירת קובץ תיק".</div>
@@ -1131,6 +1145,50 @@ function fmtDate(t){ try{ return new Date(t).toLocaleDateString("he-IL",{day:"nu
 /* section ה: fixed sub-sections after the meals; [key, label, kind] where kind "time" gives a time pick list */
 // info popups next to a field label (screen only, never printed)
 const INFO = {
+  photos: {title:"איך מעלים תמונות", html:`<p class="info-sub">אפשר לצרף תמונות בשלושה מקומות בטופס:</p>
+    <ul class="info-list"><li><b>שלב א, תמונות:</b> פנים, לשון, עור, ציפורניים. לוחצים על המסגרת "צילום / בחירה". לעוד תמונה: "+ עוד תמונה".</li>
+      <li><b>שלב ג, סימנים ותסמינים:</b> בכל מערכת יש "+ הוספת תמונות", למשל פריחה או נפיחות.</li>
+      <li><b>שלב ז, בדיקות מעבדה:</b> "📎 צירוף הבדיקות". אפשר צילום, צילום מסך או קובץ PDF.</li></ul>
+    <h3 class="info-sub" style="margin-top:12px">מה קורה כשלוחצים</h3>
+    <ol class="hlp-steps"><li>הטלפון שואל מאיפה: <b>לצלם עכשיו</b> במצלמה, או <b>לבחור</b> תמונה שכבר יש בגלריה או בקבצים.</li>
+      <li>אפשר לסמן כמה תמונות יחד (בבדיקות ובתסמינים).</li>
+      <li>התמונה מופיעה בטופס. מתחתיה אפשר לכתוב כיתוב קצר. ✕ מוחק אותה, ולחיצה על התמונה מחליפה אותה.</li>
+      <li>התמונות נשמרות רק במכשיר הזה, בתוך התיק. הן לא נשלחות לשום מקום.</li></ol>
+    <h3 class="info-sub" style="margin-top:12px">טיפים לצילום טוב</h3>
+    <ul class="info-list"><li>אור יום מחלון, בלי פלאש. בלשון הפלאש משנה את הצבע.</li>
+      <li>מחזיקים את הטלפון יציב ומחכים שהתמונה תהיה חדה.</li>
+      <li>רק מה שצריך בתמונה. עדיף לא לצלם את כל הפנים אם אין צורך.</li></ul>
+    <h3 class="info-sub" style="margin-top:12px">בדיקות מעבדה</h3>
+    <ul class="info-list"><li><b>כל דו״ח בתמונה נפרדת.</b> לא לצלם שני דפים יחד.</li>
+      <li>הכי טוב: <b>צילום מסך</b> מהאפליקציה של קופת החולים, או קובץ PDF של התוצאות.</li>
+      <li>אם מצלמים דף: ישר מלמעלה, כל הדף בתוך התמונה, בלי צל.</li>
+      <li>כדי להפוך צילום לטבלה עם סימון חריגים, לוחצים <b>"🔢 המר לטבלה"</b> מתחת לתמונה. נפתח מסך שבו הצילום למעלה והשורות למטה. בודקים כל שורה מול הצילום, מתקנים אם צריך, ורק אז "אישור והוספה לטבלה".</li></ul>
+    <div class="ff-warn">צילום פנים מזהה את המטופל. מצלמים רק בהסכמתו.</div>`},
+  install: {title:"הוספת הכלי למסך הבית", html: () => {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(navigator.userAgent);
+    const k = t => `<span class="hlp-key">${t}</span>`;
+    const iphone = `<details class="hlp-dev${ios ? " mine" : ""}"${ios ? " open" : ""}><summary>באייפון${ios ? " (המכשיר שלך)" : ""}</summary>
+      <ol class="hlp-steps"><li>פותחים את הכלי ב<b>Safari</b>. אם הקישור נפתח בתוך וואטסאפ, לוחצים על ${k("⋯")} או על הכפתור של המצפן ובוחרים "פתיחה ב-Safari".</li>
+        <li>לוחצים על <b>כפתור השיתוף</b> ${k("⬆")} (ריבוע עם חץ למעלה), בתחתית המסך או ליד שורת הכתובת. אם לא רואים אותו, לוחצים קודם על ${k("⋯")}.</li>
+        <li>גוללים קצת למטה ובוחרים <b>"הוספה למסך הבית"</b>.</li>
+        <li>לוחצים <b>"הוסף"</b> בפינה למעלה.</li>
+        <li>מעכשיו נכנסים רק מהאייקון "הצגת מקרה" שעל מסך הבית.</li></ol></details>`;
+    const droid = `<details class="hlp-dev${android ? " mine" : ""}"${android ? " open" : ""}><summary>באנדרואיד${android ? " (המכשיר שלך)" : ""}</summary>
+      ${window.caseInstallPrompt ? `<p style="margin:0 0 8px"><button type="button" class="btn primary" id="a2hsNow">📲 התקנה עכשיו</button></p><p class="ff-where">או ידנית:</p>` : ""}
+      <ol class="hlp-steps"><li>פותחים את הכלי ב<b>Chrome</b>.</li>
+        <li>לוחצים על ${k("⋮")} (שלוש נקודות) בפינה למעלה.</li>
+        <li>בוחרים <b>"הוספה למסך הבית"</b> או <b>"התקנת אפליקציה"</b>.</li>
+        <li>לוחצים <b>"התקנה"</b> או <b>"הוספה"</b>.</li>
+        <li>מעכשיו נכנסים מהאייקון "הצגת מקרה" שעל מסך הבית.</li></ol>
+      <p class="ff-where" style="margin:0">בדפדפן של סמסונג: ${k("≡")} למטה ← "הוספת דף אל" ← "מסך הבית".</p></details>`;
+    return `<p class="info-sub">כך הכלי נפתח כמו אפליקציה רגילה, במסך מלא, בלחיצה אחת מהאייקון.</p>
+      ${android ? droid + iphone : iphone + droid}
+      ${ios ? `<div class="ff-warn">באייפון זה חשוב במיוחד: Safari עלול למחוק מידע של אתרים שלא נכנסו אליהם כמה ימים, כולל התיקים. מהאייקון זה לא קורה.</div>` : ""}
+      ${!ios && !android ? `<p class="ff-where">במחשב אין צורך בזה. אפשר לפתוח את ההסבר הזה שוב מהטלפון, בכפתור "📲 הוספה למסך הבית" במסך הראשי.</p>` : ""}
+      <div class="hlp-ok"><button type="button" class="btn primary" data-info-close>הבנתי</button></div>
+      <p class="ff-where" style="margin:8px 0 0">אפשר לחזור להסבר הזה בכל זמן בכפתור "📲 הוספה למסך הבית" במסך הראשי.</p>`;
+  }},
   files: {title:"איזה קובץ לבחור?", html:`<p class="info-sub">יש בכלי שלוש דרכים להוציא תיק החוצה. כל אחת מתאימה למטרה אחרת.</p>
     <div class="ff-card lock"><h3>🔒 שמירת קובץ תיק (נעול בסיסמה)</h3>
       <p class="ff-where">איפה: בתוך התיק, בתחתית המסך</p>
@@ -1170,12 +1228,24 @@ const INFO = {
     const b = e.target.closest && e.target.closest(".info-btn");
     if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    const it = INFO[b.dataset.info]; if (!it) return;
-    document.getElementById("infoTitle").textContent = it.title;
-    document.getElementById("infoBody").innerHTML = it.html;
-    back = b; box().hidden = false; document.getElementById("infoClose").focus();
+    open(b.dataset.info, b);
   }, true);
-  document.addEventListener("click", e => { if (e.target === box() || (e.target.closest && e.target.closest("#infoClose"))) close(); });
+  function open(key, from){
+    const it = INFO[key]; if (!it) return;
+    document.getElementById("infoTitle").textContent = it.title;
+    document.getElementById("infoBody").innerHTML = typeof it.html === "function" ? it.html() : it.html;
+    back = from || null; box().hidden = false; document.getElementById("infoClose").focus();
+  }
+  window.openInfo = open;
+  document.addEventListener("click", e => { if (e.target === box() || (e.target.closest && e.target.closest("#infoClose, [data-info-close]"))) close(); });
+  // Android/Chrome: the browser's own install prompt, offered as a button inside the explanation
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.caseInstallPrompt = e; });
+  document.addEventListener("click", async e => {
+    if (!(e.target.closest && e.target.closest("#a2hsNow")) || !window.caseInstallPrompt) return;
+    const p = window.caseInstallPrompt; window.caseInstallPrompt = null;
+    try{ p.prompt(); await p.userChoice; }catch(err){}
+    close();
+  });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !box().hidden) close(); });
 })();
 const LIFE = [
@@ -1391,11 +1461,22 @@ async function renderHome(){
     const n = $("#storageNote");
     if (!n.classList.contains("warn") && !/מסך הבית/.test(n.textContent)) n.textContent += " באייפון כדאי גם להוסיף את הכלי למסך הבית (כפתור השיתוף ← הוספה למסך הבית), כי Safari עלול למחוק מידע של אתרים שלא נכנסו אליהם כמה ימים.";
   }
+  firstA2hs();
   if (!DB.ok){
     const n = $("#storageNote"); n.classList.add("warn");
     n.textContent = "הדפדפן הזה לא מאפשר שמירה במכשיר (אולי מצב גלישה פרטית). אפשר לעבוד, אבל התיק יימחק כשהדף ייסגר. שמרו קובץ תיק לפני סגירה.";
   }
   show("home");
+}
+
+// "add to home screen" note on the first visit from a phone (user request, Dec 2026); the home button opens it again
+function isInstalled(){ return !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); }
+function firstA2hs(){
+  const b = $("#a2hsBtn"); if (b && isInstalled()) b.style.display = "none";
+  const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (!phone || isInstalled()) return;
+  try{ if (localStorage.getItem("case-tool-a2hs-seen")) return; localStorage.setItem("case-tool-a2hs-seen", "1"); }catch(e){ return; }
+  setTimeout(() => { if (!$("#home").classList.contains("on") || document.querySelector(".modal:not([hidden])")) return; if (window.openInfo) window.openInfo("install"); }, 600);
 }
 
 async function openCase(id){
@@ -1564,7 +1645,7 @@ function renderEdit(){
       ${inp("general.originMother","","מוצא האם")}
     </div>
     <div class="free-txt">${area("story","הסיפור של המטופל, ההתרשמות שלי, ודברים שלא נכנסים בשדות","תיאור המקרה במילים חופשיות")}</div>
-    <div class="sub"><div class="sub-head"><strong>תמונות</strong></div>
+    <div class="sub"><div class="sub-head"><strong>תמונות</strong><button type="button" class="info-btn" data-info="photos" aria-haspopup="dialog">ⓘ איך מעלים תמונות?</button></div>
       <div class="note warn" style="margin:0 0 10px">צילום פנים מזהה את המטופל. מצלמים רק בהסכמתו, ועדיף לחתוך את התמונה כך שהפנים לא יזוהו (למשל רק אזור העור הרלוונטי).</div>
       <div class="pgrid">${c.mainPhotos.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`mainPhotos.${i}`,"set","צילום או בחירת תמונה")}</label><input type="text" data-path="mainPhotos.${i}.label" value="${esc(p.label)}" aria-label="שם התמונה">${tools(`mainPhotos.${i}`,{move:false})}</div>`).join("")}</div>
       <div class="adders"><button type="button" class="btn small" data-act="add-main-photo">+ עוד תמונה</button></div>
@@ -1612,7 +1693,7 @@ function renderEdit(){
   // ז
   // the simple way first: attach the report as it is (photo or PDF pages as pictures); turning it into a table is an extra
   h += `<section class="card"><h2><span class="letter">ז</span>בדיקות מעבדה (לא חובה)</h2>
-    <div class="note" style="margin-top:0">אפשר לדלג על השלב הזה וללחוץ "הבא". הדרך הפשוטה: לצרף את הבדיקות כמו שהן, צילום או קובץ PDF, והן יופיעו במסמך בדיוק כמו המקור.</div>
+    <div class="note" style="margin-top:0">אפשר לדלג על השלב הזה וללחוץ "הבא". הדרך הפשוטה: לצרף את הבדיקות כמו שהן, צילום או קובץ PDF, והן יופיעו במסמך בדיוק כמו המקור. כל דו״ח בתמונה נפרדת.<button type="button" class="info-btn" data-info="photos" aria-haspopup="dialog">ⓘ איך מעלים תמונות?</button></div>
     <div class="adders" style="margin:0 0 10px">
       <span class="btn small primary filebtn">📎 צירוף הבדיקות (צילום או PDF)<input type="file" accept="image/*,application/pdf,.pdf" multiple class="pin" id="labAttach" aria-label="צירוף הבדיקות, צילום או PDF"></span></div>
     <div class="note" id="labAttachMsg" hidden></div>
