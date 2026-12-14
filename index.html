@@ -88,6 +88,9 @@ main{max-width:780px;margin:0 auto;padding:16px}
 .combo-list li{padding:7px 12px;border-radius:6px;cursor:pointer}
 .combo-list li:hover,.combo-list li.on{background:var(--green-soft);color:var(--green)}
 .combo-list li.cur{font-weight:700}
+.combo-list .hb-la{display:block;font-size:12px;color:var(--muted);font-style:italic;direction:ltr;text-align:right}
+.herb-combo textarea,.herb-combo input{width:100%}
+.herb-combo .combo-list{left:auto;width:max(100%,270px);max-width:85vw}
 .hw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:560px){.grid2{grid-template-columns:1fr}}
@@ -1520,6 +1523,20 @@ const COMBO = {
 // bedtime: the same 24 hours, ordered from the evening through the night (18:00 … 23:45, 00:00 … 17:45)
 COMBO.bedtime = {values: COMBO.time.values.slice(72).concat(COMBO.time.values.slice(0,72)), start:"23:00"};
 const isTimeKind = k => k === "time" || k === "bedtime";
+// herbs list for the "צמחים" fields: the 233 monographs of Gal Ran (ranbotanicals.co.il), names only: [Hebrew, Latin, English]
+const HERB_DATA = [["אכילאה אלף העלה","Achillea millefolium","Yarrow"],["אקורוס קלמוס","Acorus calamus","Sweet Flag"],["ערמונית הסוסים","Aesculus hippocastanum","Horschestnut"],["אבגר","Agrimonia eupatoria","Agrimony"],["אלביציה צהובה","Albizia lebbec","siris"],["אלכמילה","Alchemilla vulgaris","Lady's mantle"],["אלטריס","Aletris farinosa","True unicorn root"],["שום","Alium sativum","Garlic"],["אלוה","Aloe spp",""],["חולינג'ן","Alpinia officinarum","Galangal"],["נטופית רפואית","Althea officinalis","Marshmallow root"],["אמיתה קיצית","Ammi visnaga","Khella"],["אנדרוגרפיס","Andrographis paniculata",""],["אנאמרנה","Anemarrhenae asphodeloides",""],["אנג'ליקה אירופאית","Angelica archangelica Radix","Angelica"],["אנג'ליקה סינית","Angelica sinensis","Dong Quai"],["כרפס ריחני","Apium graveolens","Celery seed"],["לפה גדולה","Arctium lappa","Burdock"],["ענבי דוב","Arctostaphylos uva–ursi","Bearberry"],["ארניקה","Arnica montana","Arnica"],["לענת האבסינת","Artemisia absinthium","Wormwood"],["לענה מצויה","Arthmisia vulgaris","Mugwort"],["אסקלפיאס","Asclepias tuberosa","Pleurisy Root"],["מומיו","Asphalentum ponjabianum – Mumio","Shilajit"],["עירית גדולה","Asphodelus ramosus","Tall asphodel"],["קדד קרומי | אסטרגלוס","Astragalus membranaceus","Huang Qi"],["אטרקטילודס","Atractylodes macrocephala","Bai Zhu"],["שיבולת שועל","Avena sativa","Oats"],["אזדרכת הודית | נים","Azadirachta indica","Neem"],["פשטה שרועה | בקופה","Bacopa monnieri","Brahmi"],["ניל הצבעים","Baptisia tinctoria","Wild Indigo"],["בוכו","Barosma betulina","Buchu Leaf"],["ברברית מצויה","Berberis vulgaris","Barberry"],["לבונה","Boswellia spp","Olibanum | Ru Xiang"],["צלע השור | בופלאורום","Bupleurum spp","Hare's ear | Chai Hu"],["Calendula Officinalis ציפורן החתול | קלנדולה","Calendula Officinalis","Marigold"],["תה ירוק","Camellia sinensis","Green tea"],["ילקוט הרועים","Capsella Bursa Pastoris","Sheperd’s Purse"],["פלפלת","Capsicum spp","Cayenne"],["כסיה | סנה","Cassia spp","Senna | Fan Xie Ye"],["קוהוש כחול","Caulophyllum thalictroides","Blue Cohosh"],["ספלילה","Centella (Hydrocotyl) asiatica","Brahmi\\Gotu kola"],["כמלריום","Chamaelirium lutea","False unicorn Root"],["קחוון","Chamaemelum (Anthemis) nobile","Roman Chamomile"],["כלידוניום","Chelidonium majus","Greater Celandine"],["צ'יוננטוס","Chionanthus virginicus","Fringe Tree Bark"],["עולש תרבותי","Cichorium intybus","Chicory"],["קוהוש שחור","Cimicifuga (Actaea) racemosa","Black Cohosh"],["צינקונה","Cinchona calisaya","Peruvian Bark"],["קמפור","Cinnamomum camphora","Camphor | Zhang Nao"],["קינמון","Cinnamomum zeylanicum","Cinnamon"],["קליפת מנדרינה","Citrus reticulata","Chen Pi"],["קודונופסיס","Codonopsis pilosula","Dang Shen"],["אגוז קולה","Cola vera \\ nitida","Kola"],["קוליאוס","Coleus forskohlii","Coleus"],["גוגול","Commiphora mukul","Gum guggul"],["שרף מור","Commiphora spp","Myrrh | Mo Yao"],["קופטיס","Coptis chinensis","Huang Lian"],["קורדיספס","Cordyceps sinensis","Cordyceps"],["קוריולוס","Coriolus versicolor","Turkey Tail | Yun Zhi"],["קורידלית","Corydalis yanhusuo","Yan Hu Suo"],["עוזרר","Crataegus spp","Hawthorn | Shan Zha"],["ברוש מצוי","Cupressus sempervirens","Cypress"],["כורכום","Curcuma longa","Turmeric | Jiang Huang"],["קנרס תרבותי","Cynara scolymus","Artichoke"],["גומא הפקעים","Cyperus rotundus","Sedge root | Xiang Fu"],["סיפריפדיום","Cypripedium pubescens","Lady’s slipper"],["בטטה","Dioscorea Villosa spp","Wild Yam Root"],["טללית עגולת העלה | דרוסרה","Drosera rotundifolia","Sundew"],["קיפודנית | אכינצאה","Echinacea spp","Coneflower"],["הל","Elettaria cardamomum","Cardamon"],["ג'ינסנג סיבירי","Eleutherococcus senticosus","Sibirian Ginseng"],["אמלה","Emblica officinalis (Phylanthus emblica)","Indian gooseberry"],["שרביטן סיני","Ephedra sinica","Ma Huan"],["אפימדיום","Epimedium grandiflorum","Horny Goat weed | Yin Yang Huo"],["שבטבט","Equisitum arvense","Horsetail"],["פרג קליפורניה","Eschscholzia californica","California Poppy"],["סיזיגיום","Eugenia jambolana","Jambul"],["אבפטוריון","Eupatorium perfoliatum","Boneset"],["אבפטוריון ארגמני","Eupatorium purpureum","Gravel root"],["חלבלוב","Euphorbia Hirta","Pill Bearing Spurge"],["יופרזיה","Euphrasia officinalis","Eyebright"],["פיליפנדולה","Filipendula ulmaria","Medowsweet"],["שומר","Foeniculum vulgare","Fennel"],["אצה חומית","Fucus vesiculosus","Bladder wrack"],["גלגה","Galega officinalis","Goat's rue"],["דבקה זיפנית","Galium aparine","Cleavers"],["פטריית ריישי | גנודרמה","Ganoderma lucidum","Ling Zhi"],["גרסיניה","Garcinia cambogia","Brindall berries"],["יסמין צהוב","Gelsemium sempervirens","Yellow jasmine"],["ג'נטיאן | ערבז","Gentiana lutea spp","Gentian | Long Dan Cao"],["גרניום","Geranium maculatum","Cranesbill"],["גינקו דו-אונתי","Ginkgo biloba","Ginkgo"],["שוש קירח | ליקוריץ","Glycyrrhiza glabra","Liquorice | Gan Cao"],["מיטאקי","Grifola frondosa","Maitake"],["גרינדליה","Grindelia camporum","Gum weed"],["גואיאקום","Guaiacum officinale","Lignum vitae"],["ג'ימנמה","Gymnema Sylvestre","Gurmar"],["הממליס","Hamamelis virginiana","Witch Hazel"],["ציפורני השטן","Harpagophytum procumbens","Devil's claw"],["כשותנית","Humulus lupulus","Hops"],["חותם זהב","Hydrastis canadensis","Golden Seal"],["פרע מחורר | היפריקום","Hypericum perforatum","St. John’s Wort"],["בן אזוב","Hyssopus officinalis","Hyssop"],["טיון השמש","Inula helenium","Elecampane Root"],["אירוס","Iris versicolor","Blue Flag"],["איסטיס הצבעים - עלים","Isatis tinctoria folia","indigo | Da Qing Ye"],["איסטיס הצבעים - שורש","Isatis tinctoria radix","indigo | Ban Lan Gen"],["אגוז החמאה","Juglans cinerea","Butternut Bark"],["אגוז שחור","Juglans nigra","Walnut"],["ערער מצוי","Juniperus communis","Juniper"],["רתניה","Krameria triandra","rhatany"],["חסת המצפן","Lactuca spp","Wild Lettuce"],["אצת למינריה","Laminaria spp","Kun Bu"],["צ'פרל","Larrea mexicana","Chapparal"],["אזוביון רפואי | לבנדר","Lavendula officinalis","Lavender"],["סילר","Ledebouriella divaricata","שם סיני: Fang Feng"],["פטריית שיטאקי","Lentinula edodes","Shitake"],["זנב הארי","Leonurus spp","Yi Mu Cao"],["","Lepidium meyenii",""],["לפטנדרה","Leptandra virginica","Black Root"],["ליגוסטיקום","Ligusticum spp","שם סיני: Chuan Xiong"],["לובליה","Lobelia inflate","Lobelia"],["לומטיום","Lomatium dissectum","Desert parsley"],["יערה יפנית","Lonicera japonica","Honeysuckle"],["אטד פראי | גוג'י ברי","Lycium barbarum","Goji berry - wolfberry"],["כף הזאב","Lycopus virginicus","Bugleweed"],["מרוביון","Marrubium vulgare","White horehound"],["קונדורנגו","Marsdenia condurango","Condurango"],["בבונג דו-גוני | קמומיל","Matricaria recutita","German Chamomile"],["אספסת","Medicago sativa","Alfalfa"],["דבשה רפואית","Melilotus officinalis","Melilot"],["מליסה רפואית","Melissa officinalis","Lemon balm"],["נענע חריפה | מנטה","Mentha piperita","Peppermint"],["נענת הכדורים","Mentha pulegium","Pennyroyal"],["מניאנטס","Menyanthes trifoliata","Bogbean"],["מיצ'לה","Mitchella repens","Squaw vine"],["מלון מר","Momordica charantia","Bitter melon"],["מיריקה","Myrica cerifera","Bayberry"],["נפית החתולים","Nepeta cataria","Catnip"],["ריחן קדוש | טולסי","Ocimum sanctum","Holy Basil | Tulsi"],["זית אירופאי","Olea europea","Olive"],["שברק","Ononis spinosa","Rest harrow"],["אדמונית","Paeonia lactiflora","peony"],["ג'ינסנג קוריאני","Panax ginseng","Ginseng"],["ג'ינסנג אמריקני","Panax quinquefolium","American ginseng"],["שעונית | פסיפלורה","Passiflora incarnata","Passion flower"],["גוארנה","Paullinia cupana","Guarana"],["בולדו","Peumus boldus","Boldo"],["פלודנדרון","Phelodendron amurense","Huang Bai"],["פילנטוס","Phyllanthus spp","Bhuamalaki"],["פיטולקה","Phytolacca spp","Poke root"],["פיקרוריזה קורואה","Picrorhiza kurroa","שם סיני: Hu Huang Lian"],["כמנון האניס","Pimpinella anisum","Aniseed"],["קווה-קווה","Piper methysticum","Kava-kava"],["פיסידיה","Piscidia erythrina","Jamaica dogwood"],["אלת המסטיק","Pistacia lentiscus","Mastic"],["לחך","Plantago spp","plantain"],["מרבה חלב","Polygala senega","senega"],["ארכובית סינית","Polygonium (Fallopia) multiflora","שם סיני: He Shou Wu"],["צפצפה רעדנית","Populus tremuloides","Quaking Aspen"],["פטריית פוריה","Poria cocos (Wolfiporia extensa)","שם סיני: Fu Ling"],["חמשן","Potentilla erecta","Tormentil"],["פרופוליס","Propolis","Bee's propolis"],["שרעול","Psoralea corylifolia","שם סיני: Bu Gu Zhi"],["כלנית | פולסטילה","Pulsatilla vulgaris","Pasque flower"],["אלון אנגלי","Quercus robur","Oak"],["נורית","Ranunculus ficaria","Pilewort"],["רימניה","Rehmania glutinosa","Sheng Di Huang"],["רימניה מבושלת","Rehmania glutinosa Preparata","Shu Di Huang"],["אשחר","Rhamnus purshiana","Cascara sagrada"],["ריבס","Rheum spp","Rhubarb"],["רודיולה","Rhodiola rosea","golden root"],["סומק | אוג","Rhus aromatica","Sweet sumach"],["רוזמרין רפואי","Rosmarinus officinalis","Rosemary"],["פטל אדום","Rubus idaeus","Raspberry"],["חומעה מסולסלת","Rumex crispus","Yellow dock"],["עצבונית החורש | רוסקוס","Ruscus aculeatus","Butcher's broom"],["פיגם | רוטה","Ruta graveolens","Rue"],["ערבה לבנה","Salix alba","White willow"],["מרווה סינית","Salvia miltiorrhiza","Dan Shen"],["מרווה רפואית","Salvia officinalis","Sage"],["סמבוק שחור","Sambucus nigra","Elder flower"],["סאנגווינאריה","Sanguinaria Canadensis","Blood root"],["שכיזנדרה","Schisandra chinensis","Wu Wei Zi"],["קערורית סינית | סקוטלריה","Scutellaria baicalensis","Huang Qin"],["קערורית ברבאטה","Scutellaria barbata","Barbat skullcap"],["קערורית","Scutellaria lateriflora","Skullcup"],["דקל המסור | דקל ננסי","Serenoa serrulata","Saw palmetto"],["גדילן מצוי","Silybum marianum","Milk thistle"],["קיסוסית","Smilax spp","Sarsaparilla"],["סולנום עדין","Solanum dulcamara","Bitter sweet"],["סופורה","Sophora flavescens","Ku Shen"],["אשבל | בטוניקה","Stachys betonica","ood betony"],["כוכבית מצויה","Stellaria media","Chickweed"],["סטיביה","Stevia rebaudiana","Candy leaf"],["סטילינג'יה","Stillingia sylvatica","Queen's delight"],["לבנה","Styrax benzoin","Benzoin"],["סינפיטון רפואי | קומפרי","Symphytum officinalis","Comfrey"],["לאפאשו","Tabebuia impetiginosa","Lapacho"],["בן חרצית","Tanacetum parthenium","Feverfew"],["שינן רפואי עלים | שן ארי","Taraxacum officinalis folia","Dandelion leaf"],["שינן שורש | שן ארי","Taraxacum spp. Radix","Dandelion root"],["טרמינליה","Terminalia Arjuna","Arjuna"],["תויה מערבית","Thuja occidentalis","tree of life"],["בת קורנית מצויה","Thymus vulgaris","Thyme"],["תרזה","Tilia europea","Lime flowers"],["קטב מצוי","Tribulus terrestris","Small caltrops"],["תלתן אדום","Trifolium pratense","Red clover"],["גרגרנית יוונית | חילבה","Trigonella foenum graecum","Fenugreek"],["דמיאנה | טורנרה","Turnera diffusa","דמיאנה | טורנרה"],["פרפרה","Tussilago farfara","Coltsfoot"],["אולמוס","Ulmus rubra\\fulva","Slippery elm"],["ציפורני החתול | אונה דה גטו","Uncaria tomentosa","Una De Gato"],["סרפד דו ביתי","Urtica dioica","Nettle"],["אוזניאה | חזזית","Usnea spp","Usnea lichen"],["ולריאן רפואי","Valeriana officinalis","Valerian"],["בוצין","Verbascum thapsus","Mullein"],["ורבנה רפואית","Verbena officinalis","Vervain"],["מורן שסוע עלים","Viburnum opulus","Cramp bark"],["מורן","Viburnum prunifolium","Black haw"],["סיגל ריחני","Viola odorata","Sweet violet"],["אמנון ותמר","Viola tricolor","Heartsease"],["דבקון לבן","Viscum album","Mistletoe"],["שיח אברהם מצוי | ויטקס","Vitex agnus castus","Chasteberry"],["וויתניה משכרת | אשוגנדה","Withania somnifera","Ashwagandha"],["לכיד הנחלים","Xanthium spp","Cocklebur"],["יוקה","Yucca filimentosa","Yucca"],["נטוקסילום","Zanthoxylum spp","Prickly ash"],["זקן תירס","Zea mays","Cornsilk"],["זנגביל | ג'ינג'ר","Zingiber officinalis","Ginger"],["תמר סיני","Ziziphus jujuba","Chinese red date"],["שיזף סיני חמוץ","Zizyphus spinosa","Sour date seed"]];
+const HERBS = HERB_DATA.map(([he, la, en]) => ({name: (he || la).replace(/\s*\|\s*/g, " / "), la, en}))
+  .sort((a, b) => a.name.localeCompare(b.name, "he"));
+COMBO.herb = {values: HERBS.map(h => h.name), text: true, herb: true};
+// a herb field: free typing stays possible; a list of the herbs opens to pick from (searches Hebrew, Latin and English)
+// multi: several herbs in one field, separated by commas (picking adds the herb to the end)
+function herbBox(path, ph, label, multi){
+  const v = getPath(cur, path) || "";
+  const a = `id="f-${path}" data-path="${path}" data-combo="herb"${multi ? ' data-multi="1"' : ""} autocomplete="off" placeholder="${esc(ph)}"${!label && ph ? ` aria-label="${esc(ph)}"` : ""} role="combobox" aria-expanded="false" aria-autocomplete="list"`;
+  const el = `<div class="combo herb-combo">${multi ? `<textarea rows="1" ${a}>${esc(v)}</textarea>` : `<input type="text" ${a} value="${esc(v)}">`}<ul class="combo-list" role="listbox" hidden></ul></div>`;
+  return label ? `<label class="fld" for="f-${path}"><span>${esc(label)}</span>${el}</label>` : el;
+}
+const herbSeg = inp => inp.dataset.multi ? inp.value.split(/[,،\n]/).pop().trim() : inp.value.trim();
 // a typed time such as "130", "0130", "1:30" or "23:10" becomes HH:MM (null when it is not a real time)
 function normTime(s){
   let d = String(s).replace(/[^0-9]/g, "");
@@ -1617,9 +1634,9 @@ function tools(path, opts={}){
   // delete only; reorder arrows were removed at the user's request
   return `<div class="tools"><button type="button" class="ic x" data-act="del" data-path="${path}" title="למחוק" aria-label="למחוק">✕</button></div>`;
 }
-function itemsBlock(path, titlePh, textPh){
+function itemsBlock(path, titlePh, textPh, herb){
   const arr = getPath(cur, path);
-  return arr.map((it,i)=>`<div class="item">${inp(`${path}.${i}.title`, titlePh)}${area(`${path}.${i}.text`, textPh)}${tools(`${path}.${i}`,{move:false})}</div>`).join("")
+  return arr.map((it,i)=>`<div class="item">${herb ? herbBox(`${path}.${i}.title`, titlePh) : inp(`${path}.${i}.title`, titlePh)}${area(`${path}.${i}.text`, textPh)}${tools(`${path}.${i}`,{move:false})}</div>`).join("")
     + `<div class="adders"><button type="button" class="btn small" data-act="add-item" data-path="${path}">+ הוספת שורה</button></div>`;
 }
 function photosBlock(path, capPh, noAdd){
@@ -1866,6 +1883,12 @@ const digits = s => String(s).replace(/[^0-9]/g, "");
 const loose = s => String(s).replace(/[\s\-־'"׳״`]/g, "");
 function comboMatches(kind, typed){
   const vals = COMBO[kind].values;
+  if (COMBO[kind].herb){
+    const q = loose(typed).toLowerCase(); if (!q) return vals;
+    const keys = h => [h.name, h.la, h.en].map(s => loose(s || "").toLowerCase());
+    const starts = HERBS.filter(h => keys(h).some(k => k.startsWith(q) || h.name.split(/[\s/]+/).some(w => loose(w).startsWith(q))));
+    return starts.concat(HERBS.filter(h => !starts.includes(h) && keys(h).some(k => k.includes(q)))).map(h => h.name);
+  }
   if (COMBO[kind].text){
     const q = loose(typed); if (!q) return vals;
     const starts = vals.filter(v => loose(v).startsWith(q));
@@ -1878,12 +1901,13 @@ function comboMatches(kind, typed){
 }
 function comboOpen(inp){
   const list = inp.parentNode.querySelector(".combo-list"), kind = inp.dataset.combo;
-  const typed = inp.value.trim();
+  const typed = kind === "herb" ? herbSeg(inp) : inp.value.trim();
   // full list while the field is empty or holds a complete value; narrowed while typing
   const full = !typed || inp.dataset.fresh === "1";
   const m = full ? COMBO[kind].values : comboMatches(kind, typed);
   if (!m.length){ comboClose(inp); return; }
-  list.innerHTML = m.map(v => `<li role="option" data-v="${esc(v)}"${v === typed ? ' class="cur"' : ""}>${esc(v)}</li>`).join("");
+  const hb = kind === "herb" ? new Map(HERBS.map(h => [h.name, h])) : null;
+  list.innerHTML = m.map(v => `<li role="option" data-v="${esc(v)}"${v === typed ? ' class="cur"' : ""}>${esc(v)}${hb && hb.get(v) ? `<small class="hb-la">${esc(hb.get(v).la)}${hb.get(v).en ? " · " + esc(hb.get(v).en) : ""}</small>` : ""}</li>`).join("");
   list.hidden = false; inp.setAttribute("aria-expanded","true");
   const target = list.querySelector(".cur") || (full && (inp.dataset.start || COMBO[kind].start) ? list.querySelector(`[data-v="${inp.dataset.start || COMBO[kind].start}"]`) : null);
   list.scrollTop = target ? target.offsetTop - list.clientHeight/2 + target.offsetHeight/2 : 0;
@@ -1891,6 +1915,12 @@ function comboOpen(inp){
 }
 function comboClose(inp){ const l = inp.parentNode.querySelector(".combo-list"); if (l){ l.hidden = true; } inp.setAttribute("aria-expanded","false"); }
 function comboPick(inp, v){
+  if (inp.dataset.multi){
+    // several herbs: the picked herb replaces what is being typed, or is added after the ones already there
+    const parts = inp.value.split(/[,،\n]/).map(s => s.trim());
+    if (inp.dataset.fresh !== "1" || !parts[parts.length - 1]) parts.pop();
+    v = parts.filter(Boolean).concat(v).join(", ");
+  }
   inp.value = v; setPath(cur, inp.dataset.path, v); touch(); comboClose(inp);
   if (inp.dataset.combo === "pct"){ const a = $("#elLive"), b = $("#fxLive"); if (a) a.innerHTML = elLive(cur.general); if (b) b.innerHTML = fxLive(cur.lesson); }
   if (inp.dataset.combo === "meal") resortMeals();
@@ -1917,12 +1947,14 @@ $("#edit").addEventListener("focusout", e => {
   if (t.dataset.combo === "meal") setTimeout(resortMeals, 160);
 });
 $("#edit").addEventListener("click", e => {
-  const li = e.target.closest(".combo-list li"); if (li) comboPick(li.closest(".combo").querySelector("input"), li.dataset.v);
+  const li = e.target.closest(".combo-list li"); if (li) comboPick(li.closest(".combo").querySelector("input,textarea"), li.dataset.v);
+  // a herb field that is already in focus: a tap opens the list again (to add another herb)
+  const t = e.target; if (!li && t.dataset && t.dataset.combo === "herb" && t.getAttribute("aria-expanded") !== "true"){ t.dataset.fresh = "1"; comboOpen(t); }
 });
 $("#edit").addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.combo){ t.dataset.fresh = "0"; t.dataset.arrowed = ""; comboOpen(t); if (/^life\.sleep\./.test(t.dataset.path || "")) updateSleepTotal(); } });
 $("#edit").addEventListener("mousedown", e => {
   const li = e.target.closest(".combo-list li"); if (!li) return;
-  e.preventDefault(); comboPick(li.closest(".combo").querySelector("input"), li.dataset.v);
+  e.preventDefault(); comboPick(li.closest(".combo").querySelector("input,textarea"), li.dataset.v);
 });
 $("#edit").addEventListener("keydown", e => {
   const t = e.target; if (!t.dataset || !t.dataset.combo) return;
@@ -1997,7 +2029,7 @@ function lessonLayer(key, title, q, pickLabel, pickKey){
     <div class="sleep-q"><span>${esc(pickLabel)}</span>${pills(`${P}.pick`, pickKey, true)}</div>
     <div class="grid2">${area(`${P}.dx`, "", "אבחנה")}${area(`${P}.strategy`, "", "אסטרטגיה")}</div>
     ${area(`${P}.tactic`, "", "טקטיקה (לא חובה)")}
-    <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו")}</div></div>`;
+    <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו", true)}</div></div>`;
 }
 let lessonOpen = false;
 document.addEventListener("toggle", e => { if (e.target && e.target.id === "lessonBox") lessonOpen = e.target.open; }, true);
@@ -2013,12 +2045,12 @@ function lessonBlock(c){
       ${l.branches.length ? "" : `<div class="note" style="margin-top:0">שורה לכל תלונה. לחצו על "+ הוספת תלונה".</div>`}
       ${l.branches.map((b,i) => `<div class="br-row"><div class="br-top">${inp(`lesson.branches.${i}.complaint`, "תלונה")}${tools(`lesson.branches.${i}`)}</div>
         <div class="br-grid">${sel(`lesson.branches.${i}.branch`, L_BRANCH, "ענף")}${inp(`lesson.branches.${i}.state`, "חום, לחות, עודף, חוסר…", "מצב")}${inp(`lesson.branches.${i}.emotion`, "", "רגש")}</div>
-        <div class="grid2">${area(`lesson.branches.${i}.strategy`, "", "אסטרטגיה")}${area(`lesson.branches.${i}.herbs`, "", "צמחים")}</div></div>`).join("")}
+        <div class="grid2">${area(`lesson.branches.${i}.strategy`, "", "אסטרטגיה")}${herbBox(`lesson.branches.${i}.herbs`, "בחירה מהרשימה או כתיבה חופשית", "צמחים", true)}</div></div>`).join("")}
       <div class="adders"><button type="button" class="btn primary" data-act="add-branch">+ הוספת תלונה</button></div></div>
     <div class="lsub">${area("lesson.link", "איך השורש עובר דרך הגזע ויוצא בענפים", "משפט הקישור")}</div>
     <div class="lsub"><h3 class="lt">פורמולה</h3>
       ${l.formula.length ? `<div class="fx-head"><span>צמח</span><span>אחוז</span><span>שכבה</span><span></span></div>` : ""}
-      ${l.formula.map((r,i) => `<div class="fx-row">${inp(`lesson.formula.${i}.herb`, "צמח")}<div class="fx-pc">${combo(`lesson.formula.${i}.pct`, "", "pct")}<span>%</span></div>${sel(`lesson.formula.${i}.layer`, L_LAYERS, "")}${tools(`lesson.formula.${i}`)}</div>`).join("")}
+      ${l.formula.map((r,i) => `<div class="fx-row">${herbBox(`lesson.formula.${i}.herb`, "צמח")}<div class="fx-pc">${combo(`lesson.formula.${i}.pct`, "", "pct")}<span>%</span></div>${sel(`lesson.formula.${i}.layer`, L_LAYERS, "")}${tools(`lesson.formula.${i}`)}</div>`).join("")}
       <div id="fxLive">${fxLive(l)}</div>
       <div class="adders"><button type="button" class="btn primary" data-act="add-fx">+ הוספת צמח לפורמולה</button></div>
       <div class="grid2" style="margin-top:10px">${area("lesson.dose", "למשל: 10 ← 20 ← 30 מ״ל ביום", "מינון")}${area("lesson.duration", "למשל: 3 חודשים", "משך הטיפול")}</div>
