@@ -375,3 +375,6 @@
 
 /* print and PDF: nothing of the new design is printed (the document itself is never styled here) */
 @media print{[data-ui="v2"] .v2-hfoot,[data-ui="v2"] #v2Steps{display:none !important}}
+
+/* info popups ("מה חדש", photos help): bold words readable in day and night */
+[data-ui="v2"] .info-list b{color:var(--primary)}

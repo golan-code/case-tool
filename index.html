@@ -1257,6 +1257,15 @@ const INFO = {
       <div class="hlp-ok"><button type="button" class="btn primary" data-info-close>הבנתי</button></div>
       <p class="ff-where" style="margin:8px 0 0">אפשר לחזור להסבר הזה בכל זמן בכפתור "📲 הוספה למסך הבית" במסך הראשי.</p>`;
   }},
+  news: {title:"מה חדש בכלי ✨", html:`<p class="info-sub">עדכנו את הכלי. הנה מה שהשתנה:</p>
+    <ul class="info-list">
+      <li>🌲 <b>עיצוב חדש, "יער לילה":</b> מסכים חדשים במצב יום ובמצב לילה. התיקים שלכם נשארו בדיוק כמו שהיו.</li>
+      <li>🔥 <b>יסודות (שלב ו):</b> עיגול צבעוני של רוח, אש, מים ועפר. לוחצים על המספר ובוחרים אחוז מלוח מספרים. המספר שמשלים ל‑100% מסומן בזהב.</li>
+      <li>🌿 <b>פענוח:</b> הענפים בנויים עכשיו כמו השורש והגזע.</li>
+      <li>➕ <b>צמחים נוספים:</b> אפשר להוסיף צמח עם התפקיד שלו: תומך, מאחד או מאזן.</li>
+      <li>🧪 <b>פורמולה:</b> מתמלאת לבד מהצמחים שבחרתם בפענוח. נשאר רק להוסיף מינון וכמה פעמים ביום.</li>
+      <li>✅ <b>מסך הסיום:</b> היסודות מסומנים כמולאו ברגע שבוחרים אחוזים.</li></ul>
+    <div class="hlp-ok"><button type="button" class="btn primary" data-info-close>הבנתי</button></div>`},
   files: {title:"איזה קובץ לבחור?", html:`<p class="info-sub">יש בכלי שלוש דרכים להוציא תיק החוצה. כל אחת מתאימה למטרה אחרת.</p>
     <div class="ff-card lock"><h3>🔒 שמירת קובץ תיק (נעול בסיסמה)</h3>
       <p class="ff-where">איפה: בתוך התיק, בתחתית המסך</p>
@@ -1533,6 +1542,7 @@ async function renderHome(){
     if (!n.classList.contains("warn") && !/מסך הבית/.test(n.textContent)) n.textContent += " באייפון כדאי גם להוסיף את הכלי למסך הבית (כפתור השיתוף ← הוספה למסך הבית), כי Safari עלול למחוק מידע של אתרים שלא נכנסו אליהם כמה ימים.";
   }
   firstA2hs();
+  firstNews();
   if (!DB.ok){
     const n = $("#storageNote"); n.classList.add("warn");
     n.textContent = "הדפדפן הזה לא מאפשר שמירה במכשיר (אולי מצב גלישה פרטית). אפשר לעבוד, אבל התיק יימחק כשהדף ייסגר. שמרו קובץ תיק לפני סגירה.";
@@ -1548,6 +1558,20 @@ function firstA2hs(){
   if (!phone || isInstalled()) return;
   try{ if (localStorage.getItem("case-tool-a2hs-seen")) return; localStorage.setItem("case-tool-a2hs-seen", "1"); }catch(e){ return; }
   setTimeout(() => { if (!$("#home").classList.contains("on") || document.querySelector(".modal:not([hidden])")) return; if (window.openInfo) window.openInfo("install"); }, 600);
+}
+
+// "what's new" note, once per update on each device (user request, Dec 2026). Shown only with the new design,
+// so it reaches everyone once "יער לילה" is on for all. To announce a new update: change NEWS_ID and INFO.news.
+const NEWS_ID = "2026-12-15";
+function firstNews(){
+  if (!(window.isV2 && window.isV2())) return;
+  try{ if (localStorage.getItem("case-tool-news") === NEWS_ID) return; }catch(e){ return; }
+  setTimeout(() => {
+    // the "add to home screen" note goes first; the news waits for the next opening
+    if (!$("#home").classList.contains("on") || document.querySelector(".modal:not([hidden])")) return;
+    try{ if (localStorage.getItem("case-tool-news") === NEWS_ID) return; localStorage.setItem("case-tool-news", NEWS_ID); }catch(e){ return; }
+    if (window.openInfo) window.openInfo("news");
+  }, 900);
 }
 
 async function openCase(id){
