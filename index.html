@@ -3168,6 +3168,9 @@ function badFile(){
   const n = $("#storageNote"); n.classList.add("warn");
   n.textContent = "הקובץ שנבחר אינו קובץ תיק של הכלי הזה. בחרו קובץ ‎.json‎ ששמרתם מתוך תיק.";
 }
+// iPhone/iPad: a file filter greys out case files saved in Files or Google Drive (iOS often doesn't know their type),
+// above all in the Home Screen app. There the filter is dropped; the file is checked when it is read anyway.
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) $("#jsonPick").removeAttribute("accept");
 $("#importBtn").addEventListener("click", ()=>{ const j = $("#jsonPick"); j.value = ""; j.click(); });
 $("#jsonPick").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
