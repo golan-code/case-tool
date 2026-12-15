@@ -256,7 +256,7 @@ function drawWheel(w){
   w.innerHTML = `<div class="v2-donut" role="img" aria-label="יסודות: ${els.map(e => e[1] + " " + r1(e[2]) + "%").join(", ")}. סה״כ ${r1(tot)}%">
       <svg aria-hidden="true" viewBox="0 0 200 200"><circle class="rim" cx="100" cy="100" r="99" fill="none" stroke-width="1"/><circle class="track" cx="100" cy="100" r="${R}" fill="none" stroke-width="34"/><g transform="rotate(-90 100 100)">${arcs}</g><circle class="rim" cx="100" cy="100" r="60" fill="none" stroke-width="1"/></svg>
       <span class="mid"><b>${r1(tot)}%</b>${msg}</span></div>
-    <div class="v2-els">${els.map(([k, name, v]) => `<div class="v2-el"><div class="top"><span class="nm"><i style="background:${EL_COL[k]}"></i>${name}</span><span class="pc">${r1(v)}<small>%</small></span></div>
+    <div class="v2-els">${els.map(([k, name, v]) => `<div class="v2-el"><div class="top"><span class="nm"><i style="background:${EL_COL[k]}"></i>${name}</span><button type="button" class="pc" data-pick="${k}" aria-label="${name}: ${v ? r1(v) + "%" : "לא נבחר"}. לחיצה לבחירה מלוח">${v ? r1(v) : "—"}<small>%</small></button></div>
       <div class="pm"><button type="button" data-el="${k}" data-d="-5" aria-label="${name} פחות 5%"${v <= 0 ? " disabled" : ""}>−</button><button type="button" data-el="${k}" data-d="5" aria-label="${name} עוד 5%"${v >= 100 ? " disabled" : ""}>+</button></div></div>`).join("")}</div>`;
 }
 ed.addEventListener("click", e => {
@@ -267,6 +267,39 @@ ed.addEventListener("click", e => {
   const w = b.closest(".v2-wheel"), k = b.dataset.el, d = b.dataset.d;
   drawWheel(w); elementsDone();
   const again = w.querySelector(`[data-el="${k}"][data-d="${d}"]`); if (again && !again.disabled) again.focus();
+});
+
+/* the number on each element card opens a board 0, 5 … 100: one tap picks. The number that closes the wheel at 100 is marked. */
+const pick = document.createElement("div");
+pick.className = "modal v2-sheet v2-pick"; pick.id = "v2Pick"; pick.hidden = true;
+pick.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="v2PickT">
+  <div class="modal-head"><h2 id="v2PickT"></h2><button type="button" class="ic" data-pclose title="סגירה" aria-label="סגירה">✕</button></div>
+  <p class="v2-pick-hint" id="v2PickH"></p><div class="v2-pick-grid" id="v2PickG"></div></div>`;
+document.body.appendChild(pick);
+let pickKey = null, pickFrom = null;
+function closePick(){ pick.hidden = true; if (pickFrom && document.contains(pickFrom)) pickFrom.focus(); pickKey = pickFrom = null; }
+pick.addEventListener("click", e => {
+  if (e.target === pick || e.target.closest("[data-pclose]")) return closePick();
+  const b = e.target.closest("[data-v]"); if (!b || !pickKey) return;
+  const v = +b.dataset.v, k = pickKey;
+  window.caseApp.setElement(k, v ? String(v) : "");
+  const w = ed.querySelector(".v2-wheel"); if (w) drawWheel(w); elementsDone();
+  pickFrom = w && w.querySelector(`[data-pick="${k}"]`); closePick();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !pick.hidden) closePick(); });
+ed.addEventListener("click", e => {
+  const b = e.target.closest(".v2-wheel [data-pick]"); if (!b) return;
+  const els = window.caseApp.elements() || [], el = els.find(x => x[0] === b.dataset.pick); if (!el) return;
+  const rest = r1(100 - els.reduce((a, x) => a + (x[0] === el[0] ? 0 : x[2]), 0));
+  pickKey = el[0]; pickFrom = b;
+  $("#v2PickT").innerHTML = `<i style="background:${EL_COL[el[0]]}"></i>${esc(el[1])}`;
+  $("#v2PickH").textContent = rest >= 0 && rest <= 100 && rest % 5 === 0
+    ? (rest ? `לחיצה אחת על מספר. ${rest}% סוגר את הגלגל ל־100%.` : "לחיצה אחת על מספר. שאר היסודות כבר סוגרים ל־100%, אז 0 סוגר.")
+    : rest < 0 ? `לחיצה אחת על מספר. שאר היסודות כבר מעל 100% (עודף ${r1(-rest)}%).` : "לחיצה אחת על מספר.";
+  $("#v2PickG").innerHTML = Array.from({length:21}, (_, i) => i * 5).map(x =>
+    `<button type="button" data-v="${x}" class="${x === rest ? "cl" : ""}${x === el[2] && x ? " cur" : ""}"${x === el[2] && x ? ' aria-current="true"' : ""} aria-label="${x}%${x === rest ? ", סוגר ל־100" : ""}">${x}</button>`).join("");
+  pick.hidden = false;
+  const f = pick.querySelector(".cur") || pick.querySelector(".cl") || pick.querySelector("[data-v]"); if (f) f.focus();
 });
 
 /* ---------- lab tests: value against the normal range ---------- */

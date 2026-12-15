@@ -16,7 +16,7 @@ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigato
 <script>// new design "יער לילה": an admin-only trial, switched in the ⋯ menu. Only the admin's switch writes this flag;
 // for anyone else it is wiped at sign-in (see the ⋯ menu script), so regular users never get data-ui or ui-v2.css.
 (function(){var on=false;try{on=localStorage.getItem("case-tool-ui")==="v2";}catch(e){}
-if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=1">');}
+if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=2">');}
 window.isV2=function(){return document.documentElement.getAttribute("data-ui")==="v2";};})();
 </script>
 <script>// display mode (day / night / automatic), saved per device; set before the page paints
@@ -3781,6 +3781,6 @@ html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
   document.addEventListener("input", e => { if (e.target === document.activeElement && isField(e.target)) later(); });
 })();
 </script>
-<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=1"><\/script>');</script>
+<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=2"><\/script>');</script>
 </body>
 </html>
