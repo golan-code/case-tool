@@ -303,6 +303,16 @@
 [data-ui="v2"] .v2-el .nm i{width:11px;height:11px;border-radius:50%}
 [data-ui="v2"] .v2-el .pc{font-family:var(--serif);font-weight:300;font-size:28px;line-height:1;color:var(--accent);direction:ltr}
 [data-ui="v2"] .v2-el .pc small{font-size:14px;color:var(--faint)}
+[data-ui="v2"] .v2-el button.pc{background:transparent;border:1px dashed var(--line);border-radius:12px;padding:2px 8px;cursor:pointer;min-height:40px}
+[data-ui="v2"] .v2-el button.pc:hover{border-color:var(--accent)}
+[data-ui="v2"] .v2-pick h2{display:flex;align-items:center;gap:10px}
+[data-ui="v2"] .v2-pick h2 i{width:13px;height:13px;border-radius:50%}
+[data-ui="v2"] .v2-pick-hint{margin:0 0 12px;color:var(--muted);font-size:15px}
+[data-ui="v2"] .v2-pick-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+[data-ui="v2"] .v2-pick-grid button{height:48px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font:400 19px/1 var(--font);direction:ltr;cursor:pointer}
+[data-ui="v2"] .v2-pick-grid button:hover{border-color:var(--accent)}
+[data-ui="v2"] .v2-pick-grid button.cur{border:2px solid var(--ink)}
+[data-ui="v2"] .v2-pick-grid button.cl{background:var(--accent);border-color:var(--accent);color:var(--on-primary);font-weight:700}
 [data-ui="v2"] .v2-el .pm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 [data-ui="v2"] .v2-el .pm button{height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);font:400 22px/1 var(--font);cursor:pointer}
 [data-ui="v2"] .v2-el .pm button:hover{border-color:var(--accent)}
