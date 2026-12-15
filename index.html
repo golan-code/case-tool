@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- case-tool v=21 -->
+<!-- case-tool v=22 -->
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -3083,8 +3083,11 @@ function closeModal(id){ $("#" + id).hidden = true; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-close]"); if (b) closeModal(b.dataset.close); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") ["lockBox","unlockBox","outBox"].forEach(id => { if (!$("#" + id).hidden) closeModal(id); }); });
 
-function exportCase(){
+// list: cases saved straight from the cases list (new design only); without it, the open case
+let lockCases = null;
+function exportCase(list){
   if (!(window.crypto && crypto.subtle)){ status("הדפדפן הזה לא יכול לנעול קבצים. נסו דפדפן מעודכן"); return; }
+  lockCases = Array.isArray(list) && list.length ? list : null;
   $("#lkPass").value = $("#lkPass2").value = ""; $("#lkOk").checked = false; $("#lkErr").textContent = "";
   openModal("lockBox", "lkPass");
 }
@@ -3094,27 +3097,36 @@ $("#lockForm").addEventListener("submit", async e => {
   if (p.length < 8) return err.textContent = "הסיסמה קצרה מדי. בחרו סיסמה של 8 תווים לפחות.";
   if (p !== p2) return err.textContent = "שתי הסיסמאות לא זהות. הקלידו שוב.";
   if (!$("#lkOk").checked) return err.textContent = "סמנו שכתבתם את הסיסמה במקום בטוח.";
-  if (!cur) return closeModal("lockBox");
+  const many = lockCases;
+  if (!many && !cur) return closeModal("lockBox");
   const go = $("#lkGo"); go.disabled = true; err.textContent = ""; go.textContent = "נועל…";
   try{
-    cur.backedUp = Date.now();
-    await flush(); DB.put(cur).catch(()=>{});
-    const data = await lockText(JSON.stringify({app:"case-tool", v:1, case:cur}), p);
+    const one = many ? (many.length === 1 ? many[0] : null) : cur;
+    if (many){ const now = Date.now(); many.forEach(c => { c.backedUp = now; }); await Promise.all(many.map(c => DB.put(c).catch(()=>{}))); }
+    else { cur.backedUp = Date.now(); await flush(); DB.put(cur).catch(()=>{}); }
+    const data = await lockText(JSON.stringify(one ? {app:"case-tool", v:1, case:one} : {app:"case-tool", v:1, cases:many}), p);
     const blob = new Blob([data], {type:"application/json"});
     const a = document.createElement("a");
     const d = new Date(); const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     a.href = URL.createObjectURL(blob);
-    a.download = `תיק-${(caseName(cur)).replace(/[\\/:*?"<>|]/g,"-")}-${ds}-נעול.json`;
+    a.download = one ? `תיק-${(caseName(one)).replace(/[\\/:*?"<>|]/g,"-")}-${ds}-נעול.json` : `תיקים-${many.length}-${ds}-נעול.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
     closeModal("lockBox");
-    status("קובץ התיק נשמר נעול");
+    status(one ? "קובץ התיק נשמר נעול" : "קובץ התיקים נשמר נעול");
+    if (many){ lockCases = null; if ($("#home").classList.contains("on")) renderHome(); }
   }catch(x){ err.textContent = "הנעילה לא הצליחה. נסו שוב."; }
   go.disabled = false; go.textContent = "שמירה נעולה";
 });
 
 let pendingLocked = null;
 async function importCaseObj(obj){
+  // a file with several cases ("גיבוי של כולם" in the new design): all go into the list
+  if (obj && Array.isArray(obj.cases)){
+    if (!obj.cases.length || obj.cases.some(c => !c || !c.general || !c.systems)) throw new Error("not a case");
+    for (const c of obj.cases){ normalize(c); const ex = await DB.get(c.id); if (ex && ex.updated > c.updated){ c.id = uid(); c.copy = true; } await DB.put(c); }
+    return renderHome();
+  }
   const c = obj && obj.case ? obj.case : obj;
   if (!c || !c.general || !c.systems) throw new Error("not a case");
   normalize(c);
@@ -3634,7 +3646,9 @@ window.caseApp = {
   },
   elements: () => cur ? ELEMENTS.map(([k, name]) => [k, name, pct(cur.general[k])]) : [],
   labRange: (name, unit, range) => parseRange(has(range) ? range : stdRange({name, unit}, cur && cur.general && cur.general.sex)),
-  labNum
+  labNum,
+  backup: list => exportCase(list),
+  installed: () => isInstalled()
 };
 })();
 </script>

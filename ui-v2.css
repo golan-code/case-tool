@@ -374,4 +374,80 @@
 }
 
 /* print and PDF: nothing of the new design is printed (the document itself is never styled here) */
-@media print{[data-ui="v2"] .v2-hfoot,[data-ui="v2"] #v2Steps{display:none !important}}
+/* =====================================================================
+   stage 3: backup state, sheets, PDF view
+   ===================================================================== */
+@media screen{
+/* backup on the cases screen */
+[data-ui="v2"] .v2-bkall{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:14px 18px;border:1px solid var(--warn);border-radius:var(--r-card);background:var(--surface)}
+[data-ui="v2"] .v2-bkall[hidden],[data-ui="v2"] .v2-bkok[hidden]{display:none}
+[data-ui="v2"] .v2-bkall .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+[data-ui="v2"] .v2-bkall .t b{font-size:16px;font-weight:700;color:var(--ink)}
+[data-ui="v2"] .v2-bkall .t span{font-size:13px;color:var(--muted)}
+[data-ui="v2"] .v2-bkall button{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--warn);font:700 15px var(--font);cursor:pointer;padding:8px 2px;min-height:44px}
+[data-ui="v2"] .v2-bkok{margin:0 2px 12px;font-size:13px;color:var(--good)}
+[data-ui="v2"] .v2-bkbtn{width:auto;min-width:84px;align-items:center;text-align:center;border:1px solid var(--warn);border-radius:16px;padding:7px 12px;gap:2px;cursor:pointer}
+[data-ui="v2"] .v2-bkbtn b{display:inline-flex;align-items:center;gap:4px;font-size:14px}
+[data-ui="v2"] .v2-bkbtn:hover{background:var(--soft)}
+[data-ui="v2"] .v2-bkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* display mode sheet */
+[data-ui="v2"] #modeBox .sys-list{display:grid;gap:10px}
+[data-ui="v2"] #modeBox .mode-opt{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);color:var(--ink);text-align:right}
+[data-ui="v2"] #modeBox .mode-opt[aria-pressed="true"]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+[data-ui="v2"] #modeBox .mode-opt .t{font-size:18px;display:flex;flex-direction:column;gap:2px}
+[data-ui="v2"] #modeBox .mode-opt small{font-size:14px;color:var(--muted)}
+[data-ui="v2"] .v2-mico{flex:none;width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+[data-ui="v2"] .v2-mico.light{background:#F4E6B8;color:#A26A00}
+[data-ui="v2"] .v2-mico.dark{background:#1F2A3C;color:#F4E6B8}
+[data-ui="v2"] .v2-mico.auto{background:linear-gradient(to left,#1F2A3C 50%,#F4E6B8 50%);border:1px solid var(--line)}
+[data-ui="v2"] #modeBox .hint{color:var(--muted);font-size:14px}
+/* add to home screen sheet */
+[data-ui="v2"] .v2-seg{display:flex;gap:4px;padding:4px;margin:4px 0 14px;border:1px solid var(--line);border-radius:28px;background:var(--bg)}
+[data-ui="v2"] .v2-seg button{flex:1;min-height:44px;border:0;border-radius:24px;background:transparent;color:var(--ink);font:500 16px var(--font);cursor:pointer}
+[data-ui="v2"] .v2-seg [aria-selected="true"]{background:var(--primary);color:var(--on-primary);font-weight:700}
+[data-ui="v2"] .v2-install details.hlp-dev{border:0;background:transparent;padding:0;margin:0}
+[data-ui="v2"] .v2-install details.hlp-dev[hidden]{display:none}
+[data-ui="v2"] .v2-install details.hlp-dev > summary{display:none}
+[data-ui="v2"] .v2-install .info-sub{color:var(--muted)}
+[data-ui="v2"] .v2-install .hlp-steps{list-style:none;counter-reset:v2s;margin:0;padding:0;display:grid;gap:14px}
+[data-ui="v2"] .v2-install .hlp-steps li{counter-increment:v2s;position:relative;padding-right:52px;min-height:34px;font-size:16px;line-height:1.55;color:var(--ink)}
+[data-ui="v2"] .v2-install .hlp-steps li::before{content:counter(v2s,decimal-leading-zero);position:absolute;right:0;top:0;font-family:var(--serif);font-size:28px;font-weight:300;line-height:1;color:var(--accent);direction:ltr}
+[data-ui="v2"] .v2-install .hlp-key{background:var(--field);border:1px solid var(--line);color:var(--ink)}
+[data-ui="v2"] .v2-install .ff-where{color:var(--muted)}
+[data-ui="v2"] .v2-install .ff-warn{margin:16px 0 0;background:var(--field);border:1px solid var(--line);border-radius:18px;color:var(--muted);padding:12px 16px;font-size:14px}
+[data-ui="v2"] .v2-install .ff-warn[hidden]{display:none}
+[data-ui="v2"] .v2-install .hlp-ok{margin-top:16px}
+[data-ui="v2"] .v2-install .hlp-ok .btn{width:100%;min-height:56px;border-radius:28px;font-size:17px}
+[data-ui="v2"] .v2-install > .ff-where:last-child{display:none}
+/* the lock window and the info windows */
+[data-ui="v2"] .modal .sec-text,[data-ui="v2"] .modal .sec-file{color:var(--muted)}
+[data-ui="v2"] .modal .sec-err{color:var(--danger)}
+[data-ui="v2"] .modal .cf-btns .btn{min-height:50px;border-radius:25px;flex:1}
+[data-ui="v2"] #infoBody{color:var(--ink)}
+/* PDF view */
+[data-ui="v2"][data-view="preview"] .app-header{display:none}
+[data-ui="v2"] .v2-ptop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 8px}
+[data-ui="v2"] .v2-ptop .v2-back{border:0;background:transparent;color:var(--accent);font:500 18px var(--font);cursor:pointer;padding:8px 0;min-height:44px}
+[data-ui="v2"][data-theme="night"] .v2-ptop .v2-back{color:var(--primary)}
+[data-ui="v2"] .v2-ptop span{font-size:15px;color:var(--muted)}
+[data-ui="v2"] #preview .preview-bar{gap:8px;margin-bottom:16px}
+[data-ui="v2"] #preview .preview-bar #backToEdit{display:none}
+[data-ui="v2"] #preview .preview-bar .btn,[data-ui="v2"] #preview .preview-bar .info-btn{min-height:38px;border-radius:19px;padding:6px 14px;font-size:14px}
+[data-ui="v2"] #preview .preview-bar #teachBtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+[data-ui="v2"] #preview .part-pick{font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+[data-ui="v2"] #preview .part-pick select{min-height:38px;border-radius:19px;padding:4px 12px;width:auto}
+[data-ui="v2"] #preview .preview-bar .tip{font-size:12.5px;color:var(--faint)}
+[data-ui="v2"] #preview .teach{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);color:var(--ink)}
+[data-ui="v2"] #preview .teach h2{color:var(--ink);font-family:var(--serif);font-weight:300}
+[data-ui="v2"] #preview .teach .t-note{color:var(--muted)}
+[data-ui="v2"] #preview .paper{border-radius:4px}
+[data-ui="v2"][data-view="preview"] #preview{padding-bottom:110px}
+[data-ui="v2"] .v2-pfoot{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px var(--side) max(12px,env(safe-area-inset-bottom));background:var(--bar);border-top:1px solid var(--line)}
+[data-ui="v2"]:not([data-view="preview"]) .v2-pfoot{display:none}
+[data-ui="v2"] .v2-pfoot .row{display:flex;gap:10px;max-width:740px;margin:0 auto}
+[data-ui="v2"] .v2-pfoot .v2-main{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+[data-ui="v2"] .v2-ghost{flex:none;height:56px;border-radius:28px;border:1px solid var(--line);background:transparent;color:var(--ink);font:400 17px var(--font);padding:0 22px;cursor:pointer;white-space:nowrap}
+[data-ui="v2"] .v2-ghost:hover{border-color:var(--accent)}
+[data-ui="v2"][data-view="preview"] .app-footer{display:none}
+}
+@media print{[data-ui="v2"] .v2-hfoot,[data-ui="v2"] .v2-pfoot,[data-ui="v2"] .v2-ptop,[data-ui="v2"] #v2Steps{display:none !important}}
