@@ -16,7 +16,7 @@ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigato
 <script>// design "יער לילה" is the design for everyone (user's decision, Dec 15 2026). Only the admin's switch in the ⋯ menu
 // can write "v1" to see the old design; for anyone else the flag is wiped at sign-in (see the ⋯ menu script).
 (function(){var on=true;try{on=localStorage.getItem("case-tool-ui")!=="v1";}catch(e){}
-if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=2">');}
+if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=3">');}
 window.isV2=function(){return document.documentElement.getAttribute("data-ui")==="v2";};})();
 </script>
 <script>// display mode (day / night / automatic), saved per device; set before the page paints
