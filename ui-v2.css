@@ -70,7 +70,7 @@
 [data-ui="v2"][data-view="home"] .app-header > *{pointer-events:auto}
 [data-ui="v2"][data-view="home"] .app-header h1,[data-ui="v2"][data-view="home"] .app-header .status{visibility:hidden}
 [data-ui="v2"][data-view="home"] #hdrMore{border:1px solid var(--line);border-radius:22px;height:44px}
-[data-ui="v2"] #home{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+[data-ui="v2"] #home{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 [data-ui="v2"] #home > .home-actions,[data-ui="v2"] #home > .home-help{display:none}
 [data-ui="v2"] #storageNote:not(.warn){display:none}
 [data-ui="v2"] .v2-hhead{padding-top:4px;margin-bottom:16px}
@@ -111,7 +111,7 @@
 [data-ui="v2"] .v2-hfoot{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px var(--side) max(10px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
 [data-ui="v2"]:not([data-view="home"]) .v2-hfoot{display:none}
 [data-ui="v2"] .v2-hfoot .row{display:flex;gap:10px;max-width:740px;margin:0 auto}
-[data-ui="v2"] .v2-hfoot p{margin:10px 0 0;text-align:center;font-size:12px;color:var(--faint)}
+[data-ui="v2"] .v2-hfoot p{margin:10px 0 0;text-align:center;font-size:12px;line-height:1.5;color:var(--faint)}
 [data-ui="v2"][data-view="home"] .app-footer,[data-ui="v2"][data-view="edit"] .app-footer{display:none}
 [data-ui="v2"] #edit textarea{resize:none}
 

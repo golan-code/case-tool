@@ -16,7 +16,7 @@ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigato
 <script>// design "יער לילה" is the design for everyone (user's decision, Dec 15 2026). Only the admin's switch in the ⋯ menu
 // can write "v1" to see the old design; for anyone else the flag is wiped at sign-in (see the ⋯ menu script).
 (function(){var on=true;try{on=localStorage.getItem("case-tool-ui")!=="v1";}catch(e){}
-if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=5">');}
+if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=6">');}
 window.isV2=function(){return document.documentElement.getAttribute("data-ui")==="v2";};})();
 </script>
 <script>// display mode (day / night / automatic), saved per device; set before the page paints
@@ -997,7 +997,7 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
   };
 })();
 </script>
-<footer class="app-footer"><span class="cr"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></span></footer>
+<footer class="app-footer"><span class="cr">נבנה על ידי <strong>גולן גבריאל פניכל</strong><br><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>מכון הבינלאומי לרפואת צמחים</strong></span></footer>
 
 <div class="modal" id="modeBox" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
@@ -3268,7 +3268,7 @@ function buildDoc(c, o = {}){
   if (part === "lesson"){
     const ls = lessonDoc(c, true);
     h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא פענוח לפי מודל שלוש השכבות (בשלב ז בטופס).</p>`;
-    h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
+    h += `<div class="copyright">נבנה על ידי <strong>גולן גבריאל פניכל</strong><br><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>מכון הבינלאומי לרפואת צמחים</strong></div>`;
     return h;
   }
 
@@ -3362,7 +3362,7 @@ function buildDoc(c, o = {}){
 
   // ח
   if (part === "all"){ const ls = lessonDoc(c, false); if (ls) h += sec("ח", "פענוח לפי מודל שלוש השכבות") + `<div class="lesson-doc">${ls}</div>`; }
-  h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
+  h += `<div class="copyright">נבנה על ידי <strong>גולן גבריאל פניכל</strong><br><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>מכון הבינלאומי לרפואת צמחים</strong></div>`;
   return h;
 }
 
@@ -3858,6 +3858,6 @@ html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
   document.addEventListener("input", e => { if (e.target === document.activeElement && isField(e.target)) later(); });
 })();
 </script>
-<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=3"><\/script>');</script>
+<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=4"><\/script>');</script>
 </body>
 </html>
