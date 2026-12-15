@@ -362,10 +362,12 @@
 [data-ui="v2"][data-theme="day"] .welcome{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),var(--bg)}
 [data-ui="v2"] .welcome::before{display:none}
 [data-ui="v2"] .welcome .w-in{max-width:520px;margin:auto 0;background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;gap:14px;align-items:stretch;text-align:right}
-[data-ui="v2"] .welcome .w-logo{width:60px;height:60px;background:transparent;border:1px solid var(--line);align-self:flex-start}
-[data-ui="v2"] .welcome .w-logo svg{stroke:var(--accent)}
-[data-ui="v2"] .welcome h1{font-family:var(--serif);font-weight:300;font-size:40px;line-height:1.12;color:var(--ink);margin-top:4px}
-[data-ui="v2"] .welcome .w-sub{font-size:15px;color:var(--muted);max-width:none}
+/* the institute's logo (img/institute-logo.png) in place of the clipboard */
+[data-ui="v2"] .welcome .w-logo{width:96px;height:96px;background:#fff url(img/institute-logo.png) center/100% no-repeat;border:0;align-self:center;box-shadow:0 0 0 4px var(--bg),0 0 0 5px var(--line)}
+[data-ui="v2"] .welcome .w-logo svg{display:none}
+[data-ui="v2"] .welcome .w-org{text-align:center;font-size:12px;font-weight:500;letter-spacing:.2em;color:var(--accent);margin:2px 0 0}
+[data-ui="v2"] .welcome h1{font-family:var(--serif);font-weight:300;font-size:40px;line-height:1.12;color:var(--ink);margin-top:2px;text-align:center}
+[data-ui="v2"] .welcome .w-sub{font-size:15px;color:var(--muted);max-width:none;text-align:center}
 [data-ui="v2"] .welcome .w-list{gap:0;margin:4px 0 6px;border-top:1px solid var(--line)}
 [data-ui="v2"] .welcome .w-list li{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;gap:14px;font-size:14px;color:var(--muted)}
 [data-ui="v2"] .welcome .w-list b{font-weight:500;font-size:16px;color:var(--ink)}
@@ -388,7 +390,7 @@
 [data-ui="v2"] .welcome .w-alt:hover{background:var(--soft)}
 [data-ui="v2"] .welcome .w-adm{font-size:13px;color:var(--faint)}
 [data-ui="v2"] .welcome .w-priv{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
-[data-ui="v2"] .welcome .w-copy{font-size:12px;color:var(--faint);text-align:center;margin-top:0}
+[data-ui="v2"] .welcome .w-copy{font-size:12px;line-height:1.7;color:var(--faint);text-align:center;margin-top:0}
 [data-ui="v2"] .welcome .w-copy strong{font-weight:500;color:var(--muted)}
 [data-ui="v2"] .welcome [hidden]{display:none !important}
 
