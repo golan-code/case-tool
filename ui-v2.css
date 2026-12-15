@@ -40,7 +40,7 @@
   color-scheme:light;
 }
 /* the old names, pointed at the new colours, so every existing part of the form follows the mode */
-[data-ui="v2"]{
+html[data-ui="v2"]{
   --green:var(--accent); --green-soft:var(--soft); --amber:var(--warn); --amber-soft:transparent; --card:var(--surface);
   --font:"Heebo","Noto Sans Hebrew",Arial,sans-serif; --serif:"Frank Ruhl Libre","Noto Serif Hebrew",serif;
   --r-card:22px; --r-field:14px; --side:20px;
