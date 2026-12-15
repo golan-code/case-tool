@@ -200,7 +200,7 @@ function waDialog(name, code, email) {
 // day / night / automatic, the same choice as in the tool
 const MODES = [['auto', '◐ אוטומטי'], ['light', '☀︎ יום'], ['dark', '☾ לילה']];
 function modeLabel() { const m = window.adminTheme ? adminTheme.get() : 'auto'; return (MODES.find(x => x[0] === m) || MODES[0])[1]; }
-document.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b || !window.adminTheme) return;
+document.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (!b || !window.adminTheme) return;
   const i = MODES.findIndex(x => x[0] === adminTheme.get()); adminTheme.set(MODES[(i + 1) % MODES.length][0]); b.textContent = modeLabel(); });
 
 // ---------- sign-in ----------
