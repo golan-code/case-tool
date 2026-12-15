@@ -1,0 +1,244 @@
+/* =====================================================================
+   "יער לילה" — the new design, admin-only trial (stage 1 of 4).
+   Loaded only when <html data-ui="v2"> (index.html sets it for the admin's switch).
+   Every rule starts with [data-ui="v2"], and everything is inside @media screen,
+   so the printed document and the PDF never change and stay light.
+   The old design is untouched: switch it off and nothing here applies.
+   ===================================================================== */
+
+/* fonts: Frank Ruhl Libre (titles, numbers) and Heebo (text), the Google Fonts files, kept next to the app so it works offline */
+@font-face{font-family:"Heebo";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/heebo-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/heebo-hebrew-500-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/heebo-hebrew-700-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/heebo-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/heebo-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Heebo";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/heebo-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Frank Ruhl Libre";font-style:normal;font-weight:300;font-display:swap;src:url(fonts/frank-ruhl-libre-hebrew-300-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Frank Ruhl Libre";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/frank-ruhl-libre-hebrew-500-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Frank Ruhl Libre";font-style:normal;font-weight:300;font-display:swap;src:url(fonts/frank-ruhl-libre-latin-300-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Frank Ruhl Libre";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/frank-ruhl-libre-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+@media screen{
+
+/* ---------- colours: one set of names, two modes ---------- */
+[data-ui="v2"][data-theme="night"]{
+  --bg:#0E1F17; --surface:#163126; --field:#142A1F; --bar:#0B1912; --sheet:#13291F;
+  --line:#2B4236; --ink:#F1ECDF; --muted:#B9C4B9; --faint:#8C9A8F;
+  --accent:#D9B86C; --primary:#D9B86C; --on-primary:#10241A;
+  --good:#8FD1A8; --warn:#E9A27A;
+  --el-air:#D9B86C; --el-fire:#D9774F; --el-water:#5E9BD1; --el-earth:#A98457;
+  --soft:rgba(217,184,108,.12); --scrim:rgba(4,10,7,.62); --danger:#F08A80;
+  color-scheme:dark;
+}
+[data-ui="v2"][data-theme="day"]{
+  --bg:#F2EAD6; --surface:#FBF6EA; --field:#FBF6EA; --bar:#F2EAD6; --sheet:#F2EAD6;
+  --line:#CDBB94; --ink:#2A2418; --muted:#6B5E48; --faint:#7D705A;
+  --accent:#9A4127; --primary:#2F5233; --on-primary:#F7F1E1;
+  --good:#2F5233; --warn:#8A3A1F;
+  --el-air:#C49A1C; --el-fire:#B7472A; --el-water:#2E6B9E; --el-earth:#7A5A33;
+  --soft:rgba(47,82,51,.09); --scrim:rgba(42,36,24,.45); --danger:#A3361D;
+  color-scheme:light;
+}
+/* the old names, pointed at the new colours, so every existing part of the form follows the mode */
+[data-ui="v2"]{
+  --green:var(--accent); --green-soft:var(--soft); --amber:var(--warn); --amber-soft:transparent; --card:var(--surface);
+  --font:"Heebo","Noto Sans Hebrew",Arial,sans-serif; --serif:"Frank Ruhl Libre","Noto Serif Hebrew",serif;
+  --r-card:22px; --r-field:14px; --side:20px;
+  background:var(--bg);
+}
+[data-ui="v2"] body{font-family:var(--font);color:var(--ink);background:transparent}
+/* no botanical picture: plain forest at night, paper with a light grain by day */
+[data-ui="v2"] body::before{background:var(--bg)}
+[data-ui="v2"][data-theme="day"] body::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),var(--bg)}
+[data-ui="v2"] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-ui="v2"] main{padding:0 var(--side) 24px}
+
+/* ---------- top bar: "→ התיקים" · case name · ⋯ ---------- */
+[data-ui="v2"] .app-header{background:var(--bg);color:var(--ink);border:0;box-shadow:none;gap:4px;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top));min-height:56px;position:sticky}
+[data-ui="v2"][data-theme="day"] .app-header{background:transparent;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+[data-ui="v2"] .app-header h1{order:2;flex:1;text-align:center;font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-ui="v2"] .app-header .status{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:11px;color:var(--faint);opacity:1;pointer-events:none}
+[data-ui="v2"] .app-header .hbtn{background:transparent;border:0;color:var(--accent);border-radius:22px;min-height:44px;padding:0 8px;font-size:15px}
+[data-ui="v2"] .app-header .hbtn:hover{background:var(--soft)}
+[data-ui="v2"] #hdrHome{order:1}
+[data-ui="v2"] #hdrMore{order:3;width:44px;padding:0;color:var(--ink);font-size:22px;letter-spacing:1px;line-height:1}
+/* moved into the ⋯ menu */
+[data-ui="v2"] #hdrMode,[data-ui="v2"] #hdrAdmin,[data-ui="v2"] #hdrOut{display:none !important}
+
+/* ---------- the cases screen ---------- */
+[data-ui="v2"][data-view="home"] .app-header{position:absolute;top:0;left:0;right:0;z-index:6;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;padding:22px var(--side) 0}
+[data-ui="v2"][data-view="home"] .app-header > *{pointer-events:auto}
+[data-ui="v2"][data-view="home"] .app-header h1,[data-ui="v2"][data-view="home"] .app-header .status{visibility:hidden}
+[data-ui="v2"][data-view="home"] #hdrMore{border:1px solid var(--line);border-radius:22px;height:44px}
+[data-ui="v2"] #home{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+[data-ui="v2"] #home > .home-actions,[data-ui="v2"] #home > .home-help{display:none}
+[data-ui="v2"] #storageNote:not(.warn){display:none}
+[data-ui="v2"] .v2-hhead{padding-top:4px;margin-bottom:16px}
+[data-ui="v2"] .v2-hhead h2{margin:0;font-family:var(--serif);font-size:40px;font-weight:300;line-height:1.15;color:var(--ink)}
+[data-ui="v2"] .v2-count{margin:2px 0 0;font-size:14px;color:var(--muted)}
+[data-ui="v2"] .v2-search{position:relative;display:block;margin-top:14px}
+[data-ui="v2"] .v2-search svg{position:absolute;top:15px;right:18px;pointer-events:none}
+[data-ui="v2"] .v2-search input{width:100%;height:48px;padding:0 46px 0 18px;border-radius:24px;border:1px solid var(--line);background:var(--field);font-size:15px;color:var(--ink)}
+[data-ui="v2"] .v2-search input::placeholder{color:var(--faint)}
+[data-ui="v2"] .v2-search input::-webkit-search-cancel-button{filter:grayscale(1)}
+[data-ui="v2"] .case-list{gap:10px}
+[data-ui="v2"] .swipe{border-radius:var(--r-card)}
+[data-ui="v2"] .swipe .case-row{border-radius:var(--r-card)}
+[data-ui="v2"] .case-row{background:var(--surface);border:1px solid var(--line);padding:10px 10px 10px 14px;gap:12px;min-height:76px;font-size:16px;color:var(--ink)}
+[data-ui="v2"] .case-row:hover{border-color:var(--accent)}
+[data-ui="v2"] .case-row .v2-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+[data-ui="v2"] .case-row .nm{font-weight:500;font-size:16px;line-height:1.35;color:var(--ink)}
+[data-ui="v2"] .case-row .dt{font-size:13px;color:var(--muted)}
+[data-ui="v2"] .case-row .bk{display:none}
+[data-ui="v2"] .v2-bk{flex:none;width:84px;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:left;line-height:1.3}
+[data-ui="v2"] .v2-bk b{font-size:12px;font-weight:700;color:var(--warn)}
+[data-ui="v2"] .v2-bk.ok b{color:var(--good)}
+[data-ui="v2"] .v2-bk span{font-size:11px;color:var(--muted)}
+[data-ui="v2"] .swipe .sw-del{background:var(--danger);color:var(--bg)}
+[data-ui="v2"] .case-list .empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r-card);color:var(--muted)}
+[data-ui="v2"] .home-tip{color:var(--faint);font-size:12.5px;margin:10px 4px 0}
+[data-ui="v2"] .v2-nohit{color:var(--muted);text-align:center;padding:18px 0}
+[data-ui="v2"] .v2-nohit[hidden]{display:none}
+/* progress ring (cases and step header) */
+[data-ui="v2"] .v2-ring{position:relative;flex:none;display:inline-block}
+[data-ui="v2"] .v2-ring svg{display:block}
+[data-ui="v2"] .v2-ring .bg{stroke:var(--line)}
+[data-ui="v2"] .v2-ring .fg{stroke:var(--primary);transition:stroke-dasharray .3s ease}
+[data-ui="v2"][data-theme="night"] .v2-ring .fg{stroke:var(--accent)}
+[data-ui="v2"] .v2-ring .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);color:var(--ink);direction:ltr}
+[data-ui="v2"] .case-row .v2-ring .t{font-size:17px;font-weight:500}
+/* home bottom: "+ תיק חדש" and the file button, fixed at the bottom */
+[data-ui="v2"] .v2-hfoot{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px var(--side) max(10px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+[data-ui="v2"]:not([data-view="home"]) .v2-hfoot{display:none}
+[data-ui="v2"] .v2-hfoot .row{display:flex;gap:10px;max-width:740px;margin:0 auto}
+[data-ui="v2"] .v2-hfoot p{margin:10px 0 0;text-align:center;font-size:12px;color:var(--faint)}
+[data-ui="v2"][data-view="home"] .app-footer{display:none}
+
+/* ---------- buttons ---------- */
+[data-ui="v2"] .v2-main{flex:1;height:56px;border-radius:28px;border:0;background:var(--primary);color:var(--on-primary);font:700 17px/1 var(--font);cursor:pointer;padding:0 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-ui="v2"] .v2-main:hover{filter:brightness(1.06)}
+[data-ui="v2"] .v2-round{flex:none;width:56px;height:56px;border-radius:28px;border:1px solid var(--line);background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:400 20px/1 var(--font)}
+[data-ui="v2"] .v2-round.gold{border-color:var(--primary);color:var(--primary)}
+[data-ui="v2"][data-theme="day"] .v2-round.gold{border-color:var(--accent);color:var(--accent)}
+[data-ui="v2"] .btn{background:transparent;border:1px solid var(--line);border-radius:22px;min-height:44px;padding:8px 16px;color:var(--ink)}
+[data-ui="v2"] .btn:hover{border-color:var(--accent)}
+[data-ui="v2"] .btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+[data-ui="v2"] .btn.danger{color:var(--danger);border-color:var(--line)}
+[data-ui="v2"] .btn.small{min-height:36px;border-radius:18px}
+[data-ui="v2"] .info-btn{color:var(--accent);background:transparent;border-color:var(--line)}
+[data-ui="v2"] input[type=checkbox],[data-ui="v2"] input[type=radio]{accent-color:var(--primary)}
+[data-ui="v2"] .finish .s-st.ok{color:var(--good)}
+[data-ui="v2"] .finish .s-st.no{color:var(--warn)}
+[data-ui="v2"] #edit > .bottom-bar [data-act="preview"]{display:none}
+
+/* ---------- the form: cards, fields ---------- */
+[data-ui="v2"] .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px}
+[data-ui="v2"] .card > h2{color:var(--ink);font-family:var(--serif);font-weight:300;font-size:22px}
+[data-ui="v2"] .letter{background:transparent;border:1px solid var(--line);color:var(--accent);border-radius:50%;font-family:var(--serif)}
+[data-ui="v2"] .fld > span,[data-ui="v2"] .fld-l{font-size:12px;color:var(--muted)}
+[data-ui="v2"] select,[data-ui="v2"] input[type=text],[data-ui="v2"] input:not([type]),[data-ui="v2"] input[type=search],[data-ui="v2"] textarea,[data-ui="v2"] .sec-fld input{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-field);font-family:var(--font);font-size:16px}
+[data-ui="v2"] select,[data-ui="v2"] input[type=text],[data-ui="v2"] input:not([type]){min-height:46px;padding:0 14px}
+[data-ui="v2"] textarea{padding:12px 14px}
+[data-ui="v2"] input:focus,[data-ui="v2"] textarea:focus,[data-ui="v2"] select:focus{border-color:var(--accent);background:var(--field);outline:none}
+[data-ui="v2"] ::placeholder{color:var(--faint)}
+[data-ui="v2"] .combo-list{background:var(--sheet);border-color:var(--line);border-radius:var(--r-field)}
+[data-ui="v2"] .combo-list li:hover,[data-ui="v2"] .combo-list li.on{background:var(--soft);color:var(--ink)}
+[data-ui="v2"] .ic{background:transparent;border-color:var(--line);color:var(--muted);border-radius:50%}
+[data-ui="v2"] .ph .img{background:var(--field);border-color:var(--line);border-radius:var(--r-field)}
+[data-ui="v2"] .note{background:transparent;border:1px solid var(--line);border-radius:14px;color:var(--muted)}
+[data-ui="v2"] .warn,[data-ui="v2"] .note.warn{background:transparent;border:1px solid var(--warn);border-right-width:4px;color:var(--warn)}
+[data-ui="v2"] .goal-row .num{background:transparent;color:var(--accent);font-family:var(--serif)}
+[data-ui="v2"] .sleep-total{background:var(--soft);color:var(--ink)}
+[data-ui="v2"] .el-bar{background:var(--field)}
+[data-ui="v2"] .pct-btn{background:var(--field);color:var(--ink);border-color:var(--line)}
+[data-ui="v2"] .el-bar .rest{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)}
+[data-ui="v2"] .pill{background:transparent;border-color:var(--line);color:var(--ink)}
+[data-ui="v2"] .pill[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+[data-ui="v2"] .sys-opt,[data-ui="v2"] .out-opt,[data-ui="v2"] .finish .sum button{background:var(--surface);border-color:var(--line);color:var(--ink)}
+[data-ui="v2"] .sys-opt:hover{background:var(--soft);border-color:var(--accent)}
+[data-ui="v2"] .wheel-sheet{background:var(--sheet)}
+
+/* ---------- step header: ring "N/8", "שלב X׳", step name, "הבא בתור" (replaces the 8-step bar) ---------- */
+[data-ui="v2"] #edit{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+[data-ui="v2"] .stepper{position:static;background:transparent;border:0;box-shadow:none;padding:6px 0 0;margin:0 0 14px;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-ui="v2"] .stepper > .st-top,[data-ui="v2"] .stepper > .st-bar,[data-ui="v2"] .stepper > .st-list{display:none}
+[data-ui="v2"] .v2-step{display:flex;align-items:center;gap:16px;width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;text-align:right;font:inherit}
+[data-ui="v2"] .v2-step .v2-ring .t{font-size:24px;font-weight:300}
+[data-ui="v2"] .v2-step .v2-ring .t small{font-size:14px;color:var(--faint)}
+[data-ui="v2"] .v2-step .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+[data-ui="v2"] .v2-step .k{font-size:12px;letter-spacing:.25em;color:var(--accent)}
+[data-ui="v2"] .v2-step .nm{font-family:var(--serif);font-size:30px;font-weight:300;line-height:1.1;color:var(--ink)}
+[data-ui="v2"] .v2-step .nx{font-size:13px;color:var(--muted)}
+[data-ui="v2"] .v2-step:hover .nm{color:var(--accent)}
+/* the step's own title inside the card is now in the header */
+[data-ui="v2"] #edit > section.card:not(.finish) > h2:first-child{display:none}
+[data-ui="v2"] #edit > section.card.finish > h2:first-child{display:none}
+
+/* ---------- fixed bottom bar: "→" back, "המשך · <next step> ←" ---------- */
+[data-ui="v2"] .step-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;gap:10px;padding:12px var(--side) max(12px,env(safe-area-inset-bottom));background:var(--bar);border-top:1px solid var(--line)}
+[data-ui="v2"][data-theme="night"] .step-nav{background:var(--bar)}
+[data-ui="v2"] .step-nav .sp{display:none}
+[data-ui="v2"] .step-nav .btn{min-height:56px;border-radius:28px;font-size:17px}
+[data-ui="v2"] .step-nav [data-st="next"],[data-ui="v2"] .step-nav .v2-pdf{flex:1;background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+[data-ui="v2"] .step-nav [data-st="prev"]{flex:none;width:56px;padding:0;background:transparent;border:1px solid var(--line);color:var(--ink)}
+[data-ui="v2"] .step-nav .btn[hidden]{display:none}
+[data-ui="v2"] .step-nav .nx-name{opacity:1;font-size:inherit;font-weight:inherit}
+[data-ui="v2"] .step-nav > *{max-width:740px}
+@media (min-width:780px){[data-ui="v2"] .step-nav{padding-left:calc(50vw - 370px);padding-right:calc(50vw - 370px)}}
+/* keyboard open on a phone: the bar goes back into the page, so it never covers the field being typed in */
+[data-ui="v2"].kb .step-nav,[data-ui="v2"].kb .v2-hfoot{position:static;background:transparent;border:0;padding-left:0;padding-right:0}
+[data-ui="v2"] .bottom-bar{margin-bottom:12px}
+
+/* ---------- bottom sheets: the ⋯ menu and the steps list ---------- */
+[data-ui="v2"] .modal{background:var(--scrim)}
+[data-ui="v2"] .modal-box{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:24px}
+[data-ui="v2"] .modal-head h2{color:var(--ink);font-family:var(--serif);font-weight:300;font-size:24px}
+[data-ui="v2"] .modal.v2-sheet{align-items:flex-end;padding:0}
+[data-ui="v2"] .modal.v2-sheet .modal-box{max-width:560px;border-radius:28px 28px 0 0;border-bottom:0;padding:10px var(--side) max(18px,env(safe-area-inset-bottom));animation:v2up .2s ease-out;max-height:88vh;overflow-y:auto}
+[data-ui="v2"] .modal.v2-sheet .modal-box::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+@keyframes v2up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+[data-ui="v2"] .v2-steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+[data-ui="v2"] .v2-steps button{display:flex;align-items:center;gap:16px;width:100%;min-height:54px;padding:6px 14px;border:0;border-radius:18px;background:transparent;color:var(--ink);font:400 17px var(--font);cursor:pointer;text-align:right}
+[data-ui="v2"] .v2-steps button:hover{background:var(--soft)}
+[data-ui="v2"] .v2-steps .n{font-family:var(--serif);font-size:22px;font-weight:300;color:var(--faint);min-width:1.6em;direction:ltr;text-align:center}
+[data-ui="v2"] .v2-steps .ok .n,[data-ui="v2"] .v2-steps [aria-current] .n{color:var(--accent)}
+[data-ui="v2"] .v2-steps .t{flex:1}
+[data-ui="v2"] .v2-steps .s{font-size:14px;color:var(--good)}
+[data-ui="v2"] .v2-steps [aria-current]{background:var(--surface)}
+[data-ui="v2"] .v2-steps [aria-current] .s{color:var(--accent)}
+[data-ui="v2"] #uiMenu .sys-opt{min-height:52px;border-radius:16px;text-decoration:none;color:var(--ink);font-size:16px}
+[data-ui="v2"] #uiMenu .sys-opt .ico{width:24px;text-align:center}
+[data-ui="v2"] .ui-sw{margin-inline-start:auto;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none}
+[data-ui="v2"] .ui-sw::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:right .2s}
+[data-ui="v2"] [aria-checked="true"] .ui-sw{background:var(--primary)}
+[data-ui="v2"] [aria-checked="true"] .ui-sw::after{right:21px;background:var(--on-primary)}
+
+/* ---------- other bits ---------- */
+[data-ui="v2"] .app-footer .cr{background:transparent;border:0;box-shadow:none;color:var(--faint);font-size:12px}
+[data-ui="v2"] .app-footer strong{font-weight:500}
+[data-ui="v2"] .undo{background:var(--ink);color:var(--bg)}
+[data-ui="v2"] .undo button{background:var(--bg);color:var(--ink)}
+[data-ui="v2"] .stepper .st-btn{color:var(--muted)}
+[data-ui="v2"] .preview-bar .tip{color:var(--muted)}
+/* the document page stays a white sheet, exactly as it prints (its own colours come back here) */
+[data-ui="v2"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#e9f6ee;--amber:#9c5418;--amber-soft:#fdf5e4;--ink:#1c2420;--muted:#68736d;--line:#d9e2dc;--card:#fff;--danger:#a8322a;--font:"Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;color:#1c2420;font-family:var(--font);background:#fff}
+[data-ui="v2"][data-theme="night"] .paper{box-shadow:0 2px 18px rgba(0,0,0,.6)}
+
+/* the sign-in screen keeps its own look until its turn in the plan (stage 4 of the work order covers the rest) */
+[data-ui="v2"] .welcome{color-scheme:light;--green:#1f5a3d;--green-soft:#e9f6ee;--ink:#1c2420;--muted:#68736d;--line:#d9e2dc;--card:#fff;--danger:#a8322a;--font:"Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;font-family:var(--font);color:var(--ink)}
+
+/* wider screens: one centred column, the same as on the phone */
+@media (min-width:700px){
+  [data-ui="v2"] main{max-width:780px}
+  [data-ui="v2"] #edit > .stepper{float:none;width:auto;max-height:none}
+  [data-ui="v2"] #edit > :not(.stepper){margin-inline-start:0}
+}
+@media (min-width:1100px){
+  [data-ui="v2"] #edit.on{display:block}
+  [data-ui="v2"] #home{max-width:780px}
+  [data-ui="v2"] .case-list{grid-template-columns:1fr 1fr}
+}
+}
+
+/* print and PDF: nothing of the new design is printed (the document itself is never styled here) */
+@media print{[data-ui="v2"] .v2-hfoot,[data-ui="v2"] #v2Steps{display:none !important}}
