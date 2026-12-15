@@ -16,7 +16,7 @@ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigato
 <script>// design "יער לילה" is the design for everyone (user's decision, Dec 15 2026). Only the admin's switch in the ⋯ menu
 // can write "v1" to see the old design; for anyone else the flag is wiped at sign-in (see the ⋯ menu script).
 (function(){var on=true;try{on=localStorage.getItem("case-tool-ui")!=="v1";}catch(e){}
-if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=3">');}
+if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=5">');}
 window.isV2=function(){return document.documentElement.getAttribute("data-ui")==="v2";};})();
 </script>
 <script>// display mode (day / night / automatic), saved per device; set before the page paints
@@ -418,6 +418,7 @@ details.lab-conv summary{cursor:pointer;font-weight:700;color:var(--green)}
 .welcome .w-hint{font-size:14px;color:var(--muted)}
 .welcome .w-wa{display:block;text-decoration:none;text-align:center;background:#1f8a4c;box-sizing:border-box}
 .welcome .w-adm{font-size:12.5px;color:var(--muted)}
+.welcome .w-org{margin:-4px 0 0;font-size:13px;font-weight:700;color:var(--green);letter-spacing:.02em}
 @media print{.welcome{display:none !important}}
 @page{size:A4;margin:13mm 14mm}
 @media print{
@@ -624,6 +625,7 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
 <div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
   <div class="w-in">
     <div class="w-logo" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9z"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></div>
+    <p class="w-org">המכון הבינלאומי לרפואת צמחים</p>
     <h1 id="wTitle">ברוכים הבאים<br>להצגת מקרה</h1>
     <p class="w-sub">כלי לבניית הצגת מקרה מסודרת, מוכנה להבאה לסטאז' הקליני.</p>
     <ul class="w-list">
@@ -648,7 +650,7 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
     <button type="button" class="w-alt" id="wSwitch" hidden>יציאה מהחשבון</button>
     <button type="button" class="w-alt w-adm" id="wAdmin" hidden>כניסת מנהל</button>
     <p class="w-priv">🔒 המידע נשמר רק במכשיר שלכם ולא נשלח לשום מקום.</p>
-    <div class="w-copy"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>
+    <div class="w-copy">נבנה על ידי <strong>גולן גבריאל פניכל</strong><br><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>מכון הבינלאומי לרפואת צמחים</strong></div>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
