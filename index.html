@@ -3601,6 +3601,8 @@ const secs = () => [...ed.querySelectorAll(":scope > section.card")];
 function filled(sec){
   if (!sec) return false;
   if (sec.querySelector(".ph .img img")) return true;
+  // the elements are picked with buttons (the percentage wheel), not typed, so a chosen value counts too
+  if (sec.querySelector(".pct-btn:not(.empty)")) return true;
   return [...sec.querySelectorAll("input[type=text],input:not([type]),textarea,select")].some(el => el.value.trim() !== "" && !el.closest("#labPasteBox") && !el.closest(".ph"));
 }
 function marks(){
