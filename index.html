@@ -268,7 +268,7 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .ly-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ly);margin-left:6px;vertical-align:middle}
 .ly .fld{margin-top:8px}
 .ly-herbs{margin-top:10px}.fld-l{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-.br-row{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:#fbfcfb}
+.ah-row{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}.ah-top{display:grid;grid-template-columns:110px 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
 .br-top{display:flex;gap:8px;align-items:center;margin-bottom:6px}.br-top input{font-weight:600}
 .br-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-bottom:6px}
 @media (max-width:560px){.br-grid{grid-template-columns:1fr 1fr}.br-grid > :first-child{grid-column:1 / -1}}
@@ -1857,8 +1857,7 @@ $("#edit").addEventListener("click", e => {
     case "add-act": openPicker("act"); return;
     case "elem": { const k = b.dataset.k, v = b.dataset.v; c.general[k] = String(c.general[k]) === v ? "" : v; break; }
     case "add-life": c.life.extra.push(item()); break;
-    case "add-branch": c.lesson.branches.push(L_BRANCH_ROW()); break;
-    case "add-layer": c.lesson.extra.push(L_EXTRA(b.dataset.name || "")); break;
+    case "add-herb-role": c.lesson.addHerbs.push(L_ADD_HERB()); break;
     case "add-fx": c.lesson.formula.push({herb:"", pct:"", layer:""}); break;
     case "add-lab": c.labs.rows.push({name:"",value:"",unit:"",range:""}); break;
     case "lab-paste": { const bx = $("#labPasteBox"); bx.hidden = !bx.hidden; if (!bx.hidden) $("#labPasteText").focus(); return; }
@@ -2058,27 +2057,42 @@ function actsBlock(c){
 /* ---------- lesson summary (filled during the class): Gal's root, trunk and branches ---------- */
 // one "layer" = diagnosis, strategy and herbs (each herb with its role in the clinical logic)
 const L_LAYER = () => ({pick:"", dx:"", strategy:"", tactic:"", herbs:[{title:"",text:""}]});
-// one branch = one complaint, with the same fields as a layer (herbs as rows: the herb and its role)
-const L_BRANCH_ROW = () => ({complaint:"", branch:"", state:"", emotion:"", strategy:"", tactic:"", herbs:[{title:"",text:""}]});
+// one more herb with its role in the structure (תומך, מאחד, מאזן…): pick the role, then the herb
+const L_ROLES = ["תומך","מאחד","מאזן","אחר"];
+const L_ADD_HERB = () => ({role:"", herb:"", text:""});
 // extra layers the user adds by name, e.g. "תומך" or "מאחד": the same fields as root and trunk, without the pick
 const L_EXTRA = (name = "") => ({name, dx:"", strategy:"", tactic:"", herbs:[{title:"",text:""}]});
 const herbRows = v => Array.isArray(v) ? v : String(v || "").split(/[,،\n]/).map(s => s.trim()).filter(Boolean).map(s => ({title:s, text:""}));
 function newLesson(){
-  return {oneLine:"", root:L_LAYER(), trunk:L_LAYER(), branches:[], extra:[], link:"",
+  return {oneLine:"", root:L_LAYER(), trunk:L_LAYER(), branches:L_LAYER(), addHerbs:[], extra:[], link:"",
     formula:[], dose:"", duration:"", safety:"",
     recs:{diet:"", life:"", supp:"", external:"", other:""},
     notes:{learned:"", questions:"", followup:""}};
+}
+function branchesToLayer(rows){
+  const L = L_LAYER(), T = v => String(v || "").trim(), many = rows.length > 1;
+  const picks = [...new Set(rows.flatMap(b => pickList(b.branch || "")))];
+  L.pick = picks.join(", ");
+  const line = (b, txt) => !txt ? "" : many && T(b.complaint) ? `${T(b.complaint)}: ${txt}` : txt;
+  L.dx = rows.map(b => { const bits = [T(b.state), T(b.emotion) ? "רגש: " + T(b.emotion) : ""].filter(Boolean).join(", ");
+    return T(b.complaint) ? T(b.complaint) + (bits ? ` (${bits})` : "") : bits; }).filter(Boolean).join("\n");
+  L.strategy = rows.map(b => line(b, T(b.strategy))).filter(Boolean).join("\n");
+  L.tactic = rows.map(b => line(b, T(b.tactic))).filter(Boolean).join("\n");
+  L.herbs = rows.flatMap(b => herbRows(b.herbs)).filter(x => T(x.title) || T(x.text));
+  if (!L.herbs.length) L.herbs = [{title:"",text:""}];
+  return L;
 }
 function fillLesson(l){
   const base = newLesson();
   if (!l || typeof l !== "object") return base;
   for (const k of Object.keys(base)) if (l[k] === undefined || l[k] === null) l[k] = base[k];
-  for (const k of ["root","trunk"]){ const d = L_LAYER(); for (const f of Object.keys(d)) if (l[k][f] === undefined) l[k][f] = d[f]; }
+  // older files kept the branches as one row per complaint: they become one layer, exactly like the root and trunk
+  if (Array.isArray(l.branches)) l.branches = branchesToLayer(l.branches);
+  for (const k of ["root","trunk","branches"]){ const d = L_LAYER(); for (const f of Object.keys(d)) if (l[k][f] === undefined) l[k][f] = d[f];
+    l[k].herbs = herbRows(l[k].herbs); if (!l[k].herbs.length) l[k].herbs = [{title:"",text:""}]; }
   for (const k of ["recs","notes"]) for (const f of Object.keys(base[k])) if (l[k][f] === undefined) l[k][f] = "";
-  if (!Array.isArray(l.branches)) l.branches = [];
-  // older files kept the branch herbs as one line of text: each herb becomes its own row
-  l.branches = l.branches.map(b => { const d = L_BRANCH_ROW(); for (const f of Object.keys(d)) if (b[f] === undefined || b[f] === null) b[f] = d[f];
-    b.herbs = herbRows(b.herbs); if (!b.herbs.length) b.herbs = [{title:"",text:""}]; return b; });
+  if (!Array.isArray(l.addHerbs)) l.addHerbs = [];
+  l.addHerbs = l.addHerbs.map(x => ({...L_ADD_HERB(), ...x}));
   if (!Array.isArray(l.extra)) l.extra = [];
   l.extra = l.extra.map(x => { const d = L_EXTRA(); for (const f of Object.keys(d)) if (x[f] === undefined || x[f] === null) x[f] = d[f]; return x; });
   if (!Array.isArray(l.formula)) l.formula = [];
@@ -2087,7 +2101,7 @@ function fillLesson(l){
 const L_AXES  = ["עצבית","אנדוקרינית","חיסונית"];
 const L_SIDES = ["ימני · כבד ומרה","מרכזי · מקלעת השמש","שמאלי · טחול ולבלב"];
 const L_BRANCH = ["אש · לב וכלי דם","רוח · ריאות ונשימה","מים · כליות ושלפוחית","עפר · מערכת העיכול","ענף פנימי · עצבי","ענף פנימי · הורמונלי","ענף פנימי · חיסוני","אחר"];
-const L_LAYERS = ["שורש","גזע","ענפים","מאזן","נוסף"];
+const L_LAYERS = ["שורש","גזע","ענפים","תומך","מאחד","מאזן","נוסף"];
 SLEEP_PICKS.l_axis = L_AXES; SLEEP_PICKS.l_side = L_SIDES; SLEEP_PICKS.l_branch = L_BRANCH;
 // the formula's "layer" choices: the fixed ones, the extra layers by name, and a value from an older file
 const fxLayers = (l, v) => [...new Set([...L_LAYERS.slice(0, 3), ...l.extra.map(x => (x.name || "").trim()).filter(Boolean), ...L_LAYERS.slice(3), ...(has(v) ? [v] : [])])];
@@ -2116,20 +2130,15 @@ function lessonBlock(c){
     ${area("lesson.oneLine", "למשל: אישה בת 42, פסוריאזיס וגלי חום, סטרס ממושך", "המקרה בשורה אחת")}
     ${lessonLayer("root", "שורש", "למה? מקור התהליך", "מערכת שליטה", "l_axis")}
     ${lessonLayer("trunk", "גזע", "איך? טבע התהליך", "איזה גזע", "l_side")}
-    <div class="lsub ly ly-branches"><h3 class="lt"><span class="ly-dot"></span>ענפים <small>· מה? הביטוי באיברים</small></h3>
-      ${l.branches.length ? "" : `<div class="note" style="margin-top:0">שורה לכל תלונה. לחצו על "+ הוספת תלונה".</div>`}
-      ${l.branches.map((b,i) => { const P = `lesson.branches.${i}`; return `<div class="br-row"><div class="br-top">${inp(`${P}.complaint`, "תלונה")}${tools(P)}</div>
-        <div class="sleep-q"><span>ענף</span>${pills(`${P}.branch`, "l_branch", true)}</div>
-        <div class="grid2">${inp(`${P}.state`, "חום, לחות, עודף, חוסר…", "מצב")}${inp(`${P}.emotion`, "", "רגש")}</div>
-        ${area(`${P}.strategy`, "", "אסטרטגיה")}
-        ${area(`${P}.tactic`, "", "טקטיקה (לא חובה)")}
-        <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו", true)}</div></div>`; }).join("")}
-      <div class="adders"><button type="button" class="btn primary" data-act="add-branch">+ הוספת תלונה</button></div></div>
+    ${lessonLayer("branches", "ענפים", "מה? הביטוי באיברים", "איזה ענף", "l_branch")}
+    <div class="lsub add-herbs"><h3 class="lt">צמחים נוספים <small>· תומך, מאחד, מאזן</small></h3>
+      ${l.addHerbs.length ? "" : `<div class="note" style="margin-top:0">צמח שלא שייך לשורש, לגזע או לענפים: בוחרים את התפקיד ואת הצמח.</div>`}
+      ${l.addHerbs.map((x,i) => { const P = `lesson.addHerbs.${i}`; return `<div class="ah-row"><div class="ah-top">${sel(`${P}.role`, L_ROLES, "")}${herbBox(`${P}.herb`, "צמח")}${tools(P)}</div>${area(`${P}.text`, "למה הוא בפורמולה (לא חובה)")}</div>`; }).join("")}
+      <div class="adders"><button type="button" class="btn primary" data-act="add-herb-role">+ הוספת צמח (תומך / מאחד / מאזן)</button></div></div>
     ${l.extra.map((x,i) => { const P = `lesson.extra.${i}`; return `<div class="lsub ly ly-extra"><div class="br-top"><span class="ly-dot"></span>${inp(`${P}.name`, "שם השכבה, למשל: תומך")}${tools(P)}</div>
       <div class="grid2">${area(`${P}.dx`, "", "אבחנה")}${area(`${P}.strategy`, "", "אסטרטגיה")}</div>
       ${area(`${P}.tactic`, "", "טקטיקה (לא חובה)")}
       <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו", true)}</div></div>`; }).join("")}
-    <div class="lsub add-layer"><span class="fld-l">שכבה נוספת למבנה</span><div class="adders" style="margin-top:0">${["תומך","מאחד"].map(n => `<button type="button" class="btn small" data-act="add-layer" data-name="${n}">+ ${n}</button>`).join("")}<button type="button" class="btn small" data-act="add-layer" data-name="">+ שכבה אחרת</button></div></div>
     <div class="lsub">${area("lesson.link", "איך השורש עובר דרך הגזע ויוצא בענפים", "משפט הקישור")}</div>
     <div class="lsub"><h3 class="lt">פורמולה</h3>
       ${l.formula.length ? `<div class="fx-head"><span>צמח</span><span>אחוז</span><span>שכבה</span><span></span></div>` : ""}
@@ -2219,7 +2228,7 @@ function delLabel(p){
   if (/^goals\.\d+$/.test(p)) return "המטרה נמחקה";
   if (/photos\.\d+$|^mainPhotos\.\d+$/.test(p)) return "התמונה נמחקה";
   if (/^diet\.\d+$/.test(p)) return "הארוחה נמחקה";
-  if (/^lesson\.branches\.\d+$/.test(p)) return "התלונה נמחקה";
+  if (/^lesson\.addHerbs\.\d+$/.test(p)) return "הצמח נמחק";
   if (/^lesson\.formula\.\d+$/.test(p)) return "הצמח נמחק מהפורמולה";
   if (/^lesson\.extra\.\d+$/.test(p)) return "השכבה נמחקה";
   if (/^lesson\..+\.herbs\.\d+$/.test(p)) return "הצמח נמחק";
@@ -3155,13 +3164,10 @@ function lessonDoc(c, standalone){
   }
   if (has(l.oneLine)) h += `<div class="one-line">${t(l.oneLine)}</div>`;
   h += layer("root", "שורש", "למה?", "מערכת שליטה") + layer("trunk", "גזע", "איך?", "גזע");
-  // branches: one block per complaint, laid out like the root and trunk
-  const herbHas = arr => (arr || []).some(x => has(x.title) || has(x.text));
-  const br = l.branches.filter(b => ["complaint","branch","state","emotion","strategy","tactic"].some(k => has(b[k])) || herbHas(b.herbs));
-  if (br.length) h += `<div class="layer ly-branches"><div class="ly-h">ענפים <small>· מה?</small></div>${br.map(b => { const picks = pickList(b.branch);
-    return `<div class="br-one">${has(b.complaint) ? `<div class="br-c">${t(b.complaint)}</div>` : ""}`
-      + (picks.length ? `<div class="lr"><span class="lb">ענף</span><div>${picks.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : "")
-      + rowP("מצב", b.state) + rowP("רגש", b.emotion) + rowP("אסטרטגיה", b.strategy) + rowP("טקטיקה", b.tactic) + herbs(b.herbs) + `</div>`; }).join("")}</div>`;
+  h += layer("branches", "ענפים", "מה?", "ענף");
+  // more herbs, each with its role (תומך, מאחד, מאזן…)
+  const ah = l.addHerbs.filter(x => has(x.herb) || has(x.text));
+  if (ah.length) h += `<div class="layer ly-extra"><div class="ly-h">צמחים נוספים</div><ul class="herbs">${ah.map(x => `<li>${has(x.role) ? `<span class="chip">${t(x.role)}</span> ` : ""}${has(x.herb) ? `<b>${t(x.herb)}</b>` : ""}${has(x.herb) && has(x.text) ? " — " : ""}${has(x.text) ? t(x.text) : ""}</li>`).join("")}</ul></div>`;
   // extra layers the user added (e.g. תומך, מאחד)
   h += l.extra.map(x => { const body = rowP("אבחנה", x.dx) + rowP("אסטרטגיה", x.strategy) + rowP("טקטיקה", x.tactic) + herbs(x.herbs);
     return body ? `<div class="layer ly-extra"><div class="ly-h">${has(x.name) ? t(x.name) : "שכבה נוספת"}</div>${body}</div>` : ""; }).join("");
