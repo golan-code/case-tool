@@ -250,6 +250,7 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 
 /* preview */
 .preview-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.pv-bk{margin:0 0 12px}
 .preview-bar .tip{font-size:13px;color:var(--muted);flex-basis:100%}
 .paper{background:#fff;max-width:794px;margin:0 auto 40px;padding:36px 40px;box-shadow:0 2px 14px rgba(20,40,30,.12);border-radius:4px}
 @media (max-width:560px){.paper{padding:18px 14px}}
@@ -423,7 +424,7 @@ details.lab-conv summary{cursor:pointer;font-weight:700;color:var(--green)}
 @page{size:A4;margin:13mm 14mm}
 @media print{
   html,body{background:#fff}
-  .app-header,#home,#edit,.preview-bar,.app-footer{display:none !important}
+  .app-header,#home,#edit,.preview-bar,.pv-bk,.app-footer{display:none !important}
   #preview{display:block !important}
   main{padding:0;max-width:none}
   .paper{box-shadow:none;margin:0;padding:0;max-width:none;border-radius:0}
@@ -598,11 +599,13 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
     <div class="preview-bar">
       <button class="btn" type="button" id="backToEdit">חזרה לעריכה</button>
       <button class="btn primary" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
+      <button class="btn" type="button" id="pvSave">שמירת קובץ תיק</button>
       <button class="btn" type="button" id="teachBtn" aria-pressed="false">הפקה ללימוד</button>
       <label class="part-pick">מה במסמך:<select id="docPart"><option value="all">הכל</option><option value="prep">רק ההכנה לשיעור</option><option value="lesson">רק הפענוח</option></select></label>
       <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
       <span class="tip">במחשב: בחלון ההדפסה בחרו "שמירה כ-PDF". באייפון: הדפסה ← כפתור השיתוף ← שמירה בקבצים.</span>
     </div>
+    <div class="note warn pv-bk" id="pvBk" role="status" hidden>קובץ ה-PDF הוא מסמך לקריאה ולהדפסה, ואי אפשר לפתוח אותו שוב בכלי. לכן התיק עדיין לא מגובה. כדי לגבות אותו, לחצו על "שמירת קובץ תיק".</div>
     <div class="teach" id="teachBox" hidden>
       <h2>גרסה ללימוד</h2>
       <p class="t-note">כל התוכן הקליני נשאר: התמונות, התסמינים, המצב הרגשי, הזוגיות, המשפחה והגיל. מוסתר רק מה שמזהה את האדם. השינויים חלים רק על המסמך הזה, לא על התיק.</p>
@@ -1504,6 +1507,13 @@ const DB = {
 /* ---------- state ---------- */
 let cur = null, saveT = null;
 function status(t){ $("#status").textContent = t; }
+// a change to how the document looks (teaching version) is not a change to the case itself:
+// a case that had an up-to-date case file stays backed up
+function touchView(){
+  const was = cur.backedUp && cur.updated <= cur.backedUp + 5000;
+  touch();
+  if (was) cur.backedUp = cur.updated;
+}
 function touch(){
   cur.updated = Date.now();
   status("שומר…");
@@ -3149,6 +3159,7 @@ $("#lockForm").addEventListener("submit", async e => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
     closeModal("lockBox");
+    $("#pvBk").hidden = true;
     status("קובץ התיק נשמר נעול");
   }catch(x){ err.textContent = "הנעילה לא הצליחה. נסו שוב."; }
   go.disabled = false; go.textContent = "שמירה נעולה";
@@ -3493,6 +3504,7 @@ function syncTeach(){
 }
 function openPreview(){
   flush();
+  $("#pvBk").hidden = true;
   teachOn = false; syncTeach();
   renderDoc();
   show("preview");
@@ -3500,10 +3512,10 @@ function openPreview(){
 $("#docPart").addEventListener("change", () => renderDoc());
 $("#teachBtn").addEventListener("click", () => { if (!cur) return; teachOn = !teachOn; syncTeach(); renderDoc(); });
 [["tRes","residence"],["tOcc","occupation"],["tNames","names"]].forEach(([id, k]) => $("#" + id).addEventListener("input", e => {
-  if (!cur) return; teachOpts(cur)[k] = e.target.value; touch(); renderDoc();
+  if (!cur) return; teachOpts(cur)[k] = e.target.value; touchView(); renderDoc();
 }));
 [["tAge","ageRange"],["tDates","dates"],["tNums","nums"],["tEyes","eyes"],["tLabDocs","labDocs"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
-  if (!cur) return; teachOpts(cur)[k] = e.target.checked; touch(); renderDoc();
+  if (!cur) return; teachOpts(cur)[k] = e.target.checked; touchView(); renderDoc();
 }));
 // teaching version with the eye bar: a tap on a photo of the general details moves the bar to that height
 $("#printRoot").addEventListener("click", e => {
@@ -3511,7 +3523,7 @@ $("#printRoot").addEventListener("click", e => {
   const img = e.target.closest && e.target.closest(".photos.main img"); if (!img) return;
   const fig = img.closest("figure"), r = img.getBoundingClientRect();
   const y = Math.round(Math.max(6, Math.min(94, (e.clientY - r.top) / r.height * 100)));
-  teachOpts(cur).eye[fig.dataset.i] = y; touch(); renderDoc();
+  teachOpts(cur).eye[fig.dataset.i] = y; touchView(); renderDoc();
 });
 $("#backToEdit").addEventListener("click", ()=>{ renderEdit(); show("edit"); });
 $("#doPrint").addEventListener("click", ()=>{
@@ -3520,7 +3532,10 @@ $("#doPrint").addEventListener("click", ()=>{
   document.title = teachOn ? base + " - ללימוד" : base + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
   try{ window.print(); }catch(e){ status("ההדפסה לא זמינה בדפדפן הזה"); }
   setTimeout(()=>{ document.title = t; }, 1000);
+  // a PDF is not a backup: if the case has no up-to-date case file, say so right after the PDF
+  setTimeout(()=>{ if (cur) $("#pvBk").hidden = isBackedUp(cur); }, 300);
 });
+$("#pvSave").addEventListener("click", exportCase);
 
 /* ---------- home events ---------- */
 $("#newCase").addEventListener("click", async ()=>{
