@@ -73,10 +73,11 @@ function when(t){
   return d.toLocaleDateString("he-IL", {day:"numeric", month:"numeric", year:"numeric"});
 }
 function backup(c){
-  if (!c.backedUp) return {cls:"", b:"אין גיבוי", s:"לא נשמר קובץ"};
-  if (c.updated > c.backedUp + 5000) return {cls:"", b:"שונה מאז", s:"גובה " + when(c.backedUp)};
+  if (!c.backedUp) return {cls:"", b:"לגבות", s:"אין גיבוי"};
+  if (c.updated > c.backedUp + 5000) return {cls:"", b:"לגבות שוב", s:"שונה מאז"};
   return {cls:"ok", b:"✓ מגובה", s:when(c.backedUp)};
 }
+const DL = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
 
 /* ---------- the cases screen ---------- */
 const home = $("#home"), list = $("#caseList");
@@ -87,6 +88,33 @@ head.innerHTML = `<h2>התיקים</h2><p class="v2-count" id="v2Count"></p>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="v2Find" placeholder="חיפוש לפי גיל, מגורים או תאריך" autocomplete="off" enterkeyhint="search"></label>`;
 home.insertBefore(head, list);
+// "X תיקים צריכים גיבוי · גיבוי של כולם": one locked file with every case in it
+const bkAll = document.createElement("div");
+bkAll.className = "v2-bkall"; bkAll.hidden = true;
+bkAll.innerHTML = `<div class="t"><b id="v2BkN"></b><span>הם שמורים רק בדפדפן הזה</span></div>
+  <button type="button" id="v2BkAll">${DL}<span>גיבוי של כולם</span></button>`;
+const bkOk = document.createElement("p");
+bkOk.className = "v2-bkok"; bkOk.hidden = true; bkOk.textContent = "✓ כל התיקים מגובים";
+head.querySelector(".v2-search").before(bkAll, bkOk);
+const lkTitle = $("#lkTitle"), lkTitle0 = lkTitle ? lkTitle.textContent : "";
+function backupCases(cases){
+  if (!cases.length || !window.caseApp || !window.caseApp.backup) return;
+  if (lkTitle) lkTitle.textContent = cases.length > 1 ? `נעילת קובץ ${cases.length} התיקים בסיסמה` : lkTitle0;
+  window.caseApp.backup(cases);
+}
+// the title goes back to the usual one when the lock window closes
+new MutationObserver(() => { if ($("#lockBox").hidden && lkTitle) lkTitle.textContent = lkTitle0; }).observe($("#lockBox"), {attributes:true, attributeFilter:["hidden"]});
+$("#v2BkAll").addEventListener("click", async () => { let all = []; try{ all = await window.caseApp.DB.all(); }catch(e){} backupCases(all); });
+// "לגבות" on a row saves that case's file straight away, without opening it
+async function rowBackup(e){
+  const b = e.target.closest && e.target.closest(".v2-bkbtn"); if (!b) return;
+  if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault(); e.stopPropagation();
+  let c = null; try{ c = await window.caseApp.DB.get(b.dataset.bk); }catch(x){}
+  if (c) backupCases([c]);
+}
+list.addEventListener("click", rowBackup, true);
+list.addEventListener("keydown", rowBackup, true);
 const noHit = document.createElement("p");
 noHit.className = "v2-nohit"; noHit.hidden = true; noHit.textContent = "לא נמצא תיק כזה.";
 list.after(noHit);
@@ -125,6 +153,9 @@ async function dressList(){
   try{ cases = await window.caseApp.DB.all(); }catch(e){}
   if (my !== dressing) return;
   const byId = new Map(cases.map(c => [c.id, c]));
+  const need = cases.filter(c => backup(c).cls !== "ok").length;
+  bkAll.hidden = !need; bkOk.hidden = !!need || !cases.length;
+  $("#v2BkN").textContent = need === 1 ? "תיק אחד צריך גיבוי" : `${need} תיקים צריכים גיבוי`;
   for (const box of rows){
     const c = byId.get(box.dataset.id), row = box.querySelector(".case-row");
     if (!c || !row || box.dataset.v2) continue;
@@ -136,7 +167,9 @@ async function dressList(){
     const label = p.ready ? "כל השלבים מולאו" : `מולאו ${p.count} מתוך ${N} שלבים`;
     row.insertAdjacentHTML("afterbegin", ring(52, 3, p.ready ? 1 : p.count / N, p.ready ? "✓" : `${p.count}/${N}`, label));
     row.appendChild(txt);
-    row.insertAdjacentHTML("beforeend", `<span class="v2-bk ${bk.cls}"><b>${esc(bk.b)}</b><span>${esc(bk.s)}</span></span>`);
+    row.insertAdjacentHTML("beforeend", bk.cls === "ok"
+      ? `<span class="v2-bk ok"><b>${esc(bk.b)}</b><span>${esc(bk.s)}</span></span>`
+      : `<span class="v2-bk v2-bkbtn" role="button" tabindex="0" data-bk="${esc(c.id)}" aria-label="${esc(bk.b)}: ${esc(bk.s)}"><b>${DL}${esc(bk.b)}</b><span>${esc(bk.s)}</span></span>`);
   }
   filter();
 }
@@ -351,6 +384,65 @@ $("#v2StepsList").addEventListener("click", e => {
   const t = ed.querySelector(`.st-btn[data-step="${b.dataset.go}"]`);
   if (t) t.click();
 });
+
+/* ---------- the other windows open from the bottom, like the steps list ---------- */
+["modeBox", "infoBox", "lockBox", "unlockBox"].forEach(id => { const m = document.getElementById(id); if (m) m.classList.add("v2-sheet"); });
+
+// display mode: round pictures instead of the emoji, the chosen one gets a gold frame (the main script marks aria-pressed)
+const MODE_ICO = {
+  light: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>`,
+  dark: `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>`,
+  auto: ""
+};
+document.querySelectorAll("#modeBox .mode-opt").forEach(b => {
+  const i = b.querySelector(".ico"); if (!i) return;
+  i.className = "ico v2-mico " + b.dataset.mode; i.innerHTML = MODE_ICO[b.dataset.mode] || "";
+});
+{ const h = document.querySelector("#modeBox .hint"); if (h) h.textContent = "הבחירה נשמרת בדפדפן הזה. המסמך המודפס וה־PDF תמיד בהירים."; }
+
+// add to home screen: one device at a time, picked with a two-way switch
+const infoBody = $("#infoBody");
+function dressInstall(){
+  const devs = [...infoBody.querySelectorAll(":scope > details.hlp-dev")];
+  if (devs.length !== 2 || infoBody.querySelector(".v2-seg")) return;
+  const isIos = d => /אייפון/.test(d.querySelector("summary").textContent);
+  const ios = devs.find(isIos), droid = devs.find(d => !isIos(d));
+  const warn = infoBody.querySelector(":scope > .ff-warn");
+  const seg = document.createElement("div");
+  seg.className = "v2-seg"; seg.setAttribute("role", "tablist");
+  seg.innerHTML = `<button type="button" role="tab" data-dev="ios">אייפון</button><button type="button" role="tab" data-dev="android">אנדרואיד</button>`;
+  infoBody.insertBefore(seg, devs[0]);
+  const pickDev = k => {
+    seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.dev === k ? "true" : "false"));
+    ios.hidden = k !== "ios"; droid.hidden = k !== "android"; ios.open = droid.open = true;
+    if (warn) warn.hidden = k !== "ios";
+  };
+  seg.addEventListener("click", e => { const b = e.target.closest("[data-dev]"); if (b) pickDev(b.dataset.dev); });
+  pickDev(/Android/i.test(navigator.userAgent) ? "android" : "ios");
+  infoBody.classList.add("v2-install");
+}
+new MutationObserver(() => { if (infoBody.querySelector(".v2-seg")) return; infoBody.classList.remove("v2-install"); dressInstall(); }).observe(infoBody, {childList:true});
+{ const m = $("#modeBox"); m.addEventListener("click", e => { if (e.target === m) m.hidden = true; }); }
+
+/* ---------- PDF view: "חזרה לעריכה" on top, and the two actions in a bar at the bottom ---------- */
+const pv = $("#preview"), pbar = pv && pv.querySelector(".preview-bar");
+if (pbar){
+  const top = document.createElement("div");
+  top.className = "v2-ptop";
+  top.innerHTML = `<button type="button" class="v2-back" id="v2PvBack">→ חזרה לעריכה</button><span>תצוגה מקדימה</span>`;
+  pbar.before(top);
+  $("#v2PvBack").addEventListener("click", () => $("#backToEdit").click());
+  const pf = document.createElement("div");
+  pf.className = "v2-pfoot";
+  pf.innerHTML = `<div class="row"><button type="button" class="v2-ghost" id="v2PvSave">שמירת קובץ</button></div>`;
+  document.body.appendChild(pf);
+  const print = $("#doPrint");
+  print.classList.add("v2-main");
+  print.innerHTML = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>שיתוף / שמירה כ־PDF</span>`;
+  pf.querySelector(".row").prepend(print);
+  // the same locked case file as "שמירת קובץ תיק" in the editor
+  $("#v2PvSave").addEventListener("click", () => { if (window.caseApp && window.caseApp.backup) window.caseApp.backup(); });
+}
 
 /* ---------- day / night: the app's own mode switch now writes night|day while this design is on ---------- */
 if (window.caseTheme) window.caseTheme.set(window.caseTheme.get());
