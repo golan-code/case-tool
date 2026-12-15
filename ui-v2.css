@@ -378,3 +378,12 @@
 
 /* info popups ("מה חדש", photos help): bold words readable in day and night */
 [data-ui="v2"] .info-list b{color:var(--primary)}
+/* "מה השתנה" update page: before / now for each change */
+.nw-list{list-style:none;margin:0;padding:0}
+.nw-item{border-top:1px solid var(--line,#ddd);padding:10px 0}
+.nw-item:first-child{border-top:0;padding-top:2px}
+.nw-item h3{margin:0 0 4px;font-size:16px}
+.nw-item p{margin:2px 0;font-size:14.5px;line-height:1.5}
+.nw-was{color:var(--muted,#666)}
+.nw-was span,.nw-now span{font-weight:700}
+.nw-now span{color:var(--primary,#1f5a3d)}
