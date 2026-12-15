@@ -275,7 +275,8 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .fx-head,.fx-row{display:grid;grid-template-columns:2fr 110px 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
 .fx-head{font-size:13px;color:var(--muted);margin-bottom:2px}.fx-head span:last-child{width:32px}
 .fx-pc{display:flex;align-items:center;gap:4px}.fx-pc .fld{flex:1;margin:0}
-@media (max-width:560px){.fx-head,.fx-row{grid-template-columns:1.5fr 90px 1fr auto;gap:4px}}
+/* phones: the herb gets the whole line (names are long), then percent, layer and delete under it */
+@media (max-width:560px){.fx-head{display:none}.fx-row{grid-template-columns:110px 1fr auto;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px}.fx-row > :first-child{grid-column:1/-1}}
 .part-pick{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}.part-pick select{width:auto}
 .doc .lesson-doc{margin-top:4px}
 .doc .lesson-ctx{background:#f7f9f8;border-radius:6px;padding:6px 10px;margin-bottom:8px}
@@ -1709,6 +1710,7 @@ function photosBlock(path, capPh, noAdd){
 
 function renderEdit(){
   const c = cur;
+  if (c.lesson && fxSync(c.lesson)) touch();
   $("#hdrTitle").textContent = aboutText(c.general) || "תיק חדש";
   let h = "";
 
@@ -1826,6 +1828,7 @@ $("#edit").addEventListener("input", e => {
 $("#edit").addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.check){ cur[t.dataset.check] = t.checked; touch(); }
+  if (isLayerHerb(t.dataset.path) && fxSync(cur.lesson)){ touch(); setTimeout(renderEdit, 0); }
 });
 $("#edit").addEventListener("keydown", e => {
 });
@@ -1849,7 +1852,8 @@ $("#edit").addEventListener("click", e => {
       if (j < 0 || j >= arr.length) return;
       [arr[i], arr[j]] = [arr[j], arr[i]]; break;
     }
-    case "del": { const {arr, i} = parentOf(p); const [gone] = arr.splice(i,1); offerUndo(arr, i, gone, p); break; }
+    case "del": { if (/^lesson\.formula\.\d+$/.test(p)){ const r = getPath(c, p), h = hName(r && r.herb); if (h && fxWanted(c.lesson).some(w => w[0] === h)){ if (!Array.isArray(c.lesson.fxOff)) c.lesson.fxOff = []; c.lesson.fxOff.push(h); } }
+      const {arr, i} = parentOf(p); const [gone] = arr.splice(i,1); offerUndo(arr, i, gone, p); break; }
     case "add-item": getPath(c,p).push(item()); break;
     case "add-system": openPicker("system"); return;
     case "add-med": openPicker("med"); return;
@@ -1986,6 +1990,7 @@ function comboPick(inp, v){
   inp.value = v; setPath(cur, inp.dataset.path, v); touch(); comboClose(inp);
   if (inp.dataset.combo === "pct"){ const a = $("#elLive"), b = $("#fxLive"); if (a) a.innerHTML = elLive(cur.general); if (b) b.innerHTML = fxLive(cur.lesson); }
   if (inp.dataset.combo === "meal") resortMeals();
+  if (isLayerHerb(inp.dataset.path) && fxSync(cur.lesson)){ touch(); setTimeout(renderEdit, 0); }
   if (/^life\.sleep\./.test(inp.dataset.path)) updateSleepTotal();
 }
 // after a meal is renamed, move it to its place in the day (only redraws when the order really changed)
@@ -2065,7 +2070,7 @@ const L_EXTRA = (name = "") => ({name, dx:"", strategy:"", tactic:"", herbs:[{ti
 const herbRows = v => Array.isArray(v) ? v : String(v || "").split(/[,،\n]/).map(s => s.trim()).filter(Boolean).map(s => ({title:s, text:""}));
 function newLesson(){
   return {oneLine:"", root:L_LAYER(), trunk:L_LAYER(), branches:L_LAYER(), addHerbs:[], extra:[], link:"",
-    formula:[], dose:"", duration:"", safety:"",
+    formula:[], dose:"", times:"", duration:"", safety:"",
     recs:{diet:"", life:"", supp:"", external:"", other:""},
     notes:{learned:"", questions:"", followup:""}};
 }
@@ -2101,10 +2106,37 @@ function fillLesson(l){
 const L_AXES  = ["עצבית","אנדוקרינית","חיסונית"];
 const L_SIDES = ["ימני · כבד ומרה","מרכזי · מקלעת השמש","שמאלי · טחול ולבלב"];
 const L_BRANCH = ["אש · לב וכלי דם","רוח · ריאות ונשימה","מים · כליות ושלפוחית","עפר · מערכת העיכול","ענף פנימי · עצבי","ענף פנימי · הורמונלי","ענף פנימי · חיסוני","אחר"];
+const L_TIMES = ["פעם ביום","פעמיים ביום","3 פעמים ביום","4 פעמים ביום","5 פעמים ביום","6 פעמים ביום","לפי הצורך"];
 const L_LAYERS = ["שורש","גזע","ענפים","תומך","מאחד","מאזן","נוסף"];
 SLEEP_PICKS.l_axis = L_AXES; SLEEP_PICKS.l_side = L_SIDES; SLEEP_PICKS.l_branch = L_BRANCH;
 // the formula's "layer" choices: the fixed ones, the extra layers by name, and a value from an older file
 const fxLayers = (l, v) => [...new Set([...L_LAYERS.slice(0, 3), ...l.extra.map(x => (x.name || "").trim()).filter(Boolean), ...L_LAYERS.slice(3), ...(has(v) ? [v] : [])])];
+// every herb picked in the layers goes into the formula by itself (with its layer); the percent is filled there.
+// A row the user deleted from the formula is not added again (l.fxOff) while that herb stays in the layers.
+const hName = v => String(v || "").trim();
+function fxWanted(l){
+  const out = [], seen = new Set(), add = (herb, layer) => { const h = hName(herb); if (h && !seen.has(h)){ seen.add(h); out.push([h, layer]); } };
+  for (const [k, n] of [["root","שורש"],["trunk","גזע"],["branches","ענפים"]]) (l[k].herbs || []).forEach(x => add(x.title, n));
+  l.addHerbs.forEach(x => add(x.herb, x.role && x.role !== "אחר" ? x.role : "נוסף"));
+  l.extra.forEach(x => (x.herbs || []).forEach(y => add(y.title, hName(x.name) || "נוסף")));
+  return out;
+}
+function fxSync(l){
+  const want = fxWanted(l), names = new Set(want.map(w => w[0]));
+  if (!Array.isArray(l.fxOff)) l.fxOff = [];
+  const before = JSON.stringify([l.formula, l.fxOff]);
+  l.fxOff = l.fxOff.filter(h => names.has(h));
+  // a row added by itself, with no percent yet, goes away when its herb leaves the layers (e.g. a typo was fixed)
+  l.formula = l.formula.filter(r => !(r.auto && !hName(r.pct) && !names.has(hName(r.herb))));
+  for (const [h, layer] of want){
+    const r = l.formula.find(r => hName(r.herb) === h);
+    // the layer follows the layers above (e.g. the role was picked after the herb), unless the user changed it in the formula
+    if (r){ if (!hName(r.layer) || (r.auto && r.layer === r.autoLayer)){ r.layer = layer; r.autoLayer = layer; } continue; }
+    if (!l.fxOff.includes(h)) l.formula.push({herb:h, pct:"", layer, auto:true, autoLayer:layer});
+  }
+  return JSON.stringify([l.formula, l.fxOff]) !== before;
+}
+const isLayerHerb = p => /^lesson\.(root|trunk|branches|extra\.\d+)\.herbs\.\d+\.title$|^lesson\.addHerbs\.\d+\.(herb|role)$/.test(p || "");
 const fxTotal = l => l.formula.reduce((t, r) => t + pct(r.pct), 0);
 function fxLive(l){
   const tot = fxTotal(l);
@@ -2145,7 +2177,8 @@ function lessonBlock(c){
       ${l.formula.map((r,i) => `<div class="fx-row">${herbBox(`lesson.formula.${i}.herb`, "צמח")}<div class="fx-pc">${combo(`lesson.formula.${i}.pct`, "", "pct")}<span>%</span></div>${sel(`lesson.formula.${i}.layer`, fxLayers(l, r.layer), "")}${tools(`lesson.formula.${i}`)}</div>`).join("")}
       <div id="fxLive">${fxLive(l)}</div>
       <div class="adders"><button type="button" class="btn primary" data-act="add-fx">+ הוספת צמח לפורמולה</button></div>
-      <div class="grid2" style="margin-top:10px">${area("lesson.dose", "למשל: 10 ← 20 ← 30 מ״ל ביום", "מינון")}${area("lesson.duration", "למשל: 3 חודשים", "משך הטיפול")}</div>
+      <div class="grid2" style="margin-top:10px">${area("lesson.dose", "למשל: 5 מ״ל, או 10 ← 20 ← 30 טיפות", "מינון נטילה (כמה בכל פעם)")}${sel("lesson.times", L_TIMES, "כמה פעמים ביום")}</div>
+      ${area("lesson.duration", "למשל: 3 חודשים", "משך הטיפול")}
       ${area("lesson.safety", "הנקה, הריון, תרופות, שימוש חיצוני בלבד", "בדיקת בטיחות")}</div>
     <div class="lsub"><h3 class="lt">המלצות נוספות</h3><div class="grid2">
       ${area("lesson.recs.diet", "", "תזונה")}${area("lesson.recs.life", "", "אורח חיים")}
@@ -3173,13 +3206,14 @@ function lessonDoc(c, standalone){
     return body ? `<div class="layer ly-extra"><div class="ly-h">${has(x.name) ? t(x.name) : "שכבה נוספת"}</div>${body}</div>` : ""; }).join("");
   if (has(l.link)) h += `<div class="link-q"><span class="lb">הקישור:</span> ${t(l.link)}</div>`;
   const fx = l.formula.filter(r => has(r.herb) || has(r.pct));
-  if (fx.length || has(l.dose) || has(l.duration) || has(l.safety)){
+  const doseTxt = [l.dose, l.times].filter(has).map(v => String(v).trim()).join(", ");
+  if (fx.length || has(doseTxt) || has(l.duration) || has(l.safety)){
     h += `<h3>פורמולה</h3>`;
     if (fx.length){
       const tot = Math.round(fxTotal({formula: fx}) * 10) / 10;
       h += `<table class="fx"><thead><tr><th>צמח</th><th class="c">אחוז</th><th class="c">שכבה</th></tr></thead><tbody>${fx.map(r => `<tr><td><b>${t(r.herb || "")}</b></td><td class="c">${has(r.pct) ? t(r.pct) + "%" : ""}</td><td class="c">${t(r.layer || "")}</td></tr>`).join("")}</tbody>${tot ? `<tfoot><tr><td>סה״כ</td><td class="c">${tot}%</td><td></td></tr></tfoot>` : ""}</table>`;
     }
-    h += `<div class="lgrid">${rowP("מינון", l.dose)}${rowP("משך הטיפול", l.duration)}</div>${rowP("בדיקת בטיחות", l.safety)}`;
+    h += `${rowP("מינון", doseTxt)}${rowP("משך הטיפול", l.duration)}${rowP("בדיקת בטיחות", l.safety)}`;
   }
   const recs = [["diet","תזונה"],["life","אורח חיים"],["supp","תוספים"],["external","טיפול חיצוני"],["other","עוד"]].filter(([k]) => has(l.recs[k]));
   if (recs.length) h += `<h3>המלצות נוספות</h3><ul>${recs.map(([k,n]) => `<li><b>${n}:</b> ${t(l.recs[k])}</li>`).join("")}</ul>`;
