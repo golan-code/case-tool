@@ -15,6 +15,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיום ו-PDF"];
 const LET = ["א","ב","ג","ד","ה","ו","ז","ח"];
 const N = STEPS.length;
+const has = s => s != null && String(s).trim() !== "";
 
 /* ---------- a progress ring: the share of the circle, and what is written in it ---------- */
 function ring(size, stroke, share, inner, label){
@@ -175,16 +176,119 @@ function syncSteps(){
       const t = `המשך · ${STEPS[i + 1]} ←`;
       if (next.textContent !== t) next.textContent = t;
     }
-    let pdf = nav.querySelector(".v2-pdf");
+    let pdf = nav.querySelector(".v2-pdf"), save = nav.querySelector(".v2-save");
     if (!pdf){
+      save = document.createElement("button");
+      save.type = "button"; save.className = "btn v2-save"; save.textContent = "שמירת קובץ תיק";
+      save.addEventListener("click", () => { const b = ed.querySelector("[data-act=export]"); if (b) b.click(); });
       pdf = document.createElement("button");
-      pdf.type = "button"; pdf.className = "btn v2-pdf"; pdf.textContent = "תצוגה מקדימה ו-PDF ←";
+      pdf.type = "button"; pdf.className = "btn v2-pdf"; pdf.textContent = "הפקת PDF ←";
       pdf.addEventListener("click", () => { const b = ed.querySelector("[data-act=preview]"); if (b) b.click(); });
-      nav.appendChild(pdf);
+      nav.append(save, pdf);
     }
-    if (pdf.hidden !== (i !== N - 1)) pdf.hidden = i !== N - 1;
+    const last = i === N - 1;
+    if (pdf.hidden !== !last){ pdf.hidden = !last; save.hidden = !last; }
+    if (nav.classList.contains("v2-last") !== last) nav.classList.toggle("v2-last", last);
+  }
+  dressForm(i);
+}
+
+/* =====================================================================
+   stage 2: the eight steps. Same fields and the same saving; only how they look.
+   ===================================================================== */
+const HINTS = ["מי המטופל, במשפט או שניים", "לפי סדר חשיבות", "מקובצים לפי מערכת", "כל מה שנלקח באופן קבוע",
+  "יום רגיל, מהבוקר עד הלילה", "כמה מכל יסוד. הגלגל נסגר ב־100%.", "לא חובה. אפשר לצרף צילום או PDF כמו שהם.", ""];
+const secs = () => [...ed.querySelectorAll(":scope > section.card")];
+function dressForm(i){
+  const st = ed.querySelector(".stepper"); if (!st) return;
+  // the line under the step header
+  let hint = ed.querySelector(":scope > .v2-hint");
+  if (!hint){ hint = document.createElement("p"); hint.className = "v2-hint"; st.after(hint); }
+  let t = HINTS[i];
+  if (i === N - 1){
+    const left = [...ed.querySelectorAll(".finish .sum .s-st.no")].length;
+    t = left ? (left === 1 ? "נשאר שלב אחד למלא. לחיצה על שורה מחזירה אליו." : `נשארו ${left} שלבים למלא. לחיצה על שורה מחזירה לשלב.`) : "הכל מולא. אפשר להפיק.";
+  }
+  if (hint.textContent !== t) hint.textContent = t;
+  const ss = secs();
+  // ב: goals numbered 01, 02, 03
+  ed.querySelectorAll(".goal-row .num").forEach(n => { const v = String(n.textContent).trim(); if (/^\d$/.test(v)) n.textContent = v.padStart(2, "0"); });
+  // the step list marks "filled" from text fields only, so the elements (chosen with buttons) never counted; here they do
+  elementsDone();
+  // ו: the elements wheel
+  if (ss[5] && !ss[5].querySelector(".v2-wheel")){
+    const w = document.createElement("div"); w.className = "v2-wheel";
+    const anchor = ss[5].querySelector(".elems-ed"); if (anchor) anchor.before(w); else ss[5].appendChild(w);
+    drawWheel(w);
+  }
+  // ז: a range bar under each test with a value and a range
+  ed.querySelectorAll(".lab-row").forEach(labBar);
+  // ח: "בס״ד" moves to "מה ייכנס למסמך" in the last step
+  const fin = ed.querySelector(".finish"), bsd = ed.querySelector(":scope > .card:not(section)");
+  if (fin && bsd && !bsd.classList.contains("finish")){
+    let box = fin.querySelector(".v2-doc");
+    if (!box){ box = document.createElement("div"); box.className = "v2-doc"; box.innerHTML = `<h3 class="v2-k">מה ייכנס למסמך</h3>`; fin.appendChild(box); }
+    box.appendChild(bsd); bsd.classList.remove("st-hide"); bsd.classList.add("v2-bsd");
   }
 }
+
+function elementsDone(){
+  const on = (window.caseApp && window.caseApp.elements ? window.caseApp.elements() : []).some(e => e[2] > 0);
+  const b = ed.querySelector('.st-btn[data-step="5"]'); if (b && b.classList.contains("done") !== on) b.classList.toggle("done", on);
+  const s = ed.querySelectorAll(".finish .sum .s-st")[5];
+  if (s && on && !s.classList.contains("ok")){ s.className = "s-st ok"; s.textContent = "✓ מולא"; }
+}
+/* ---------- the elements wheel: four parts by the percentages, the total in the middle, −/+ by 5 ---------- */
+const EL_COL = {p_air:"var(--el-air)", p_fire:"var(--el-fire)", p_water:"var(--el-water)", p_earth:"var(--el-earth)"};
+const r1 = n => Math.round(n * 10) / 10;
+function drawWheel(w){
+  const els = window.caseApp && window.caseApp.elements ? window.caseApp.elements() : [];
+  if (!els.length) return;
+  const tot = els.reduce((a, e) => a + e[2], 0);
+  const R = 80, C = 2 * Math.PI * R, scale = Math.max(100, tot);
+  let at = 0;
+  const arcs = els.filter(e => e[2] > 0).map(([k,, v]) => {
+    const len = v / scale * C, gap = els.filter(e => e[2] > 0).length > 1 ? 3 : 0;
+    const a = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${EL_COL[k]}" stroke-width="34" stroke-dasharray="${Math.max(0, len - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`;
+    at += len; return a;
+  }).join("");
+  const msg = tot === 100 ? `<span class="ok">הגלגל סגור ✓</span>` : tot < 100 ? `<span class="no">חסרים ${r1(100 - tot)}%</span>` : `<span class="no">עודף ${r1(tot - 100)}%</span>`;
+  w.innerHTML = `<div class="v2-donut" role="img" aria-label="יסודות: ${els.map(e => e[1] + " " + r1(e[2]) + "%").join(", ")}. סה״כ ${r1(tot)}%">
+      <svg aria-hidden="true" viewBox="0 0 200 200"><circle class="rim" cx="100" cy="100" r="99" fill="none" stroke-width="1"/><circle class="track" cx="100" cy="100" r="${R}" fill="none" stroke-width="34"/><g transform="rotate(-90 100 100)">${arcs}</g><circle class="rim" cx="100" cy="100" r="60" fill="none" stroke-width="1"/></svg>
+      <span class="mid"><b>${r1(tot)}%</b>${msg}</span></div>
+    <div class="v2-els">${els.map(([k, name, v]) => `<div class="v2-el"><div class="top"><span class="nm"><i style="background:${EL_COL[k]}"></i>${name}</span><span class="pc">${r1(v)}<small>%</small></span></div>
+      <div class="pm"><button type="button" data-el="${k}" data-d="-5" aria-label="${name} פחות 5%"${v <= 0 ? " disabled" : ""}>−</button><button type="button" data-el="${k}" data-d="5" aria-label="${name} עוד 5%"${v >= 100 ? " disabled" : ""}>+</button></div></div>`).join("")}</div>`;
+}
+ed.addEventListener("click", e => {
+  const b = e.target.closest(".v2-wheel [data-el]"); if (!b) return;
+  const el = (window.caseApp.elements() || []).find(x => x[0] === b.dataset.el); if (!el) return;
+  const v = Math.max(0, Math.min(100, Math.round((el[2] + +b.dataset.d) * 10) / 10));
+  window.caseApp.setElement(el[0], v ? String(v) : "");
+  const w = b.closest(".v2-wheel"), k = b.dataset.el, d = b.dataset.d;
+  drawWheel(w); elementsDone();
+  const again = w.querySelector(`[data-el="${k}"][data-d="${d}"]`); if (again && !again.disabled) again.focus();
+});
+
+/* ---------- lab tests: value against the normal range ---------- */
+function labBar(row){
+  if (!window.caseApp || !window.caseApp.labRange) return;
+  const f = [...row.querySelectorAll("input")].map(x => x.value);
+  const [name, value, unit, range] = f;
+  const rg = window.caseApp.labRange(name, unit, range), v = window.caseApp.labNum(value);
+  let bar = row.nextElementSibling && row.nextElementSibling.classList.contains("v2-lab") ? row.nextElementSibling : null;
+  if (!rg || isNaN(v) || (rg.lo == null && rg.hi == null)){ if (bar) bar.remove(); return; }
+  if (!bar){ bar = document.createElement("div"); bar.className = "v2-lab"; row.after(bar); }
+  const lo = rg.lo != null ? rg.lo : 0, hi = rg.hi != null ? rg.hi : lo * 2 || 1, span = (hi - lo) || 1;
+  const min = lo - span / 2, max = hi + span / 2, at = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
+  const st = rg.lo != null && v < rg.lo ? "low" : rg.hi != null && v > rg.hi ? "high" : "ok";
+  const word = {low:"נמוך", high:"גבוה", ok:"תקין"}[st];
+  const txt = rg.lo != null && rg.hi != null ? `${rg.lo}–${rg.hi}` : rg.lo != null ? `מעל ${rg.lo}` : `עד ${rg.hi}`;
+  bar.className = "v2-lab " + st;
+  bar.innerHTML = `<span class="w"><i></i>${word}</span><span class="r">טווח תקין <bdi dir="ltr">${txt}</bdi>${has(range) ? "" : " (טווח רגיל)"}</span>
+    <span class="track" aria-hidden="true"><span class="ok" style="left:${at(rg.lo != null ? rg.lo : min)}%;right:${100 - at(rg.hi != null ? rg.hi : max)}%"></span><span class="mk" style="left:${at(v)}%"></span></span>`;
+}
+ed.addEventListener("input", e => { const r = e.target.closest(".lab-row"); if (r) labBar(r); });
+ed.addEventListener("input", () => { elementsDone(); if (curStep() === N - 1) dressForm(N - 1); });
 // the app rebuilds the form on its own; follow it: new form -> new header, step change -> new texts
 new MutationObserver(syncSteps).observe(ed, {childList:true});
 new MutationObserver(syncSteps).observe(ed, {subtree:true, attributes:true, attributeFilter:["aria-current","hidden"]});

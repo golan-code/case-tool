@@ -3581,8 +3581,21 @@ $("#wpGo").addEventListener("click", async ()=>{
 });
 if (window.CASE_USER) start(window.CASE_USER);
 window.addEventListener("case-user", e => start(e.detail));
-// the new design (ui-v2.js, admin-only trial) reads the cases list through this; it changes nothing here
-window.caseApp = {DB};
+// the new design (ui-v2.js, admin-only trial) reads the cases list through this. Its only write is the elements
+// wheel, which saves the same field the same way as the pick wheel above (wheelClose).
+window.caseApp = {
+  DB,
+  setElement(key, v){
+    if (!cur || !ELEMENTS.some(([k]) => k === key)) return;
+    const p = "general." + key, btn = document.getElementById("f-" + p), name = (ELEMENTS.find(([k]) => k === key) || [])[1];
+    setPath(cur, p, v); touch();
+    if (btn){ btn.textContent = v || "בחירה"; btn.classList.toggle("empty", !v); btn.setAttribute("aria-label", `${name}: ${v ? v + "%" : "לא נבחר"}`); }
+    const el = $("#elLive"); if (el) el.innerHTML = elLive(cur.general);
+  },
+  elements: () => cur ? ELEMENTS.map(([k, name]) => [k, name, pct(cur.general[k])]) : [],
+  labRange: (name, unit, range) => parseRange(has(range) ? range : stdRange({name, unit}, cur && cur.general && cur.general.sex)),
+  labNum
+};
 })();
 </script>
 <script>
