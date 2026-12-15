@@ -12,8 +12,8 @@ if (!window.isV2 || !window.isV2()) return;
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיום ו-PDF"];
-const LET = ["א","ב","ג","ד","ה","ו","ז","ח"];
+const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","פענוח שלוש השכבות","בדיקות מעבדה","סיום ו-PDF"];
+const LET = ["א","ב","ג","ד","ה","ו","ז","ח","ט"];
 const N = STEPS.length;
 const has = s => s != null && String(s).trim() !== "";
 
@@ -53,9 +53,10 @@ function stepsFilled(c){
     any(c.meds),
     any(c.diet) || any(c.life) || any(c.dietNotes),
     EL_KEYS.some(k => any(g[k])),
+    any(c.lesson),
     any(c.labs)
   ];
-  // the last step ("סיום") counts once every step before it is filled; lab tests are optional
+  // the last step ("סיום") counts once every step before it is filled; the interpretation and the lab tests are optional
   const ready = f.slice(0, 6).every(Boolean);
   return {count: f.filter(Boolean).length + (ready ? 1 : 0), ready};
 }
@@ -194,10 +195,10 @@ function syncSteps(){
 }
 
 /* =====================================================================
-   stage 2: the eight steps. Same fields and the same saving; only how they look.
+   stage 2: the nine steps. Same fields and the same saving; only how they look.
    ===================================================================== */
 const HINTS = ["מי המטופל, במשפט או שניים", "לפי סדר חשיבות", "מקובצים לפי מערכת", "כל מה שנלקח באופן קבוע",
-  "יום רגיל, מהבוקר עד הלילה", "כמה מכל יסוד. הגלגל נסגר ב־100%.", "לא חובה. אפשר לצרף צילום או PDF כמו שהם.", ""];
+  "יום רגיל, מהבוקר עד הלילה", "כמה מכל יסוד. הגלגל נסגר ב־100%.", "לא חובה. שורש, גזע וענפים, פורמולה והמלצות.", "לא חובה. אפשר לצרף צילום או PDF כמו שהם.", ""];
 const secs = () => [...ed.querySelectorAll(":scope > section.card")];
 function dressForm(i){
   const st = ed.querySelector(".stepper"); if (!st) return;
@@ -221,9 +222,9 @@ function dressForm(i){
     const anchor = ss[5].querySelector(".elems-ed"); if (anchor) anchor.before(w); else ss[5].appendChild(w);
     drawWheel(w);
   }
-  // ז: a range bar under each test with a value and a range
+  // ח: a range bar under each test with a value and a range
   ed.querySelectorAll(".lab-row").forEach(labBar);
-  // ח: "בס״ד" moves to "מה ייכנס למסמך" in the last step
+  // ט: "בס״ד" moves to "מה ייכנס למסמך" in the last step
   const fin = ed.querySelector(".finish"), bsd = ed.querySelector(":scope > .card:not(section)");
   if (fin && bsd && !bsd.classList.contains("finish")){
     let box = fin.querySelector(".v2-doc");

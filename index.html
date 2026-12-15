@@ -255,12 +255,7 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 @media (max-width:560px){.paper{padding:18px 14px}}
 
 
-/* ---------- therapist's interpretation (foldable box at the end of step א) ---------- */
-.lesson > summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--green-soft)}
-.lesson > summary::-webkit-details-marker{display:none}
-.lesson > summary::after{content:"▾";margin-inline-start:auto;color:var(--green)}
-.lesson[open] > summary::after{content:"▴"}
-.lesson .ls-t{font-weight:700;color:var(--green);font-size:16px}.lesson .ls-s{font-size:13px;color:var(--muted)}
+/* ---------- therapist's interpretation: its own step ז, right before the lab tests ---------- */
 .ly{border-right:4px solid var(--ly, var(--green));padding-right:10px}
 .ly-root{--ly:#8a6538}.ly-trunk{--ly:#2f7a55}.ly-branches{--ly:#c49a1c}.ly-extra{--ly:#4f6b86}
 .ly-extra .br-top input{font-weight:700}.br-row .sleep-q{margin-top:4px}.add-layer .adders{display:flex;flex-wrap:wrap;gap:8px}
@@ -1220,7 +1215,7 @@ const INFO = {
   photos: {title:"איך מעלים תמונות", html:`<p class="info-sub">אפשר לצרף תמונות בשלושה מקומות בטופס:</p>
     <ul class="info-list"><li><b>שלב א, תמונות:</b> פנים, לשון, עור, ציפורניים. לוחצים על המסגרת "צילום / בחירה". לעוד תמונה: "+ עוד תמונה".</li>
       <li><b>שלב ג, סימנים ותסמינים:</b> בכל מערכת יש "+ הוספת תמונות", למשל פריחה או נפיחות.</li>
-      <li><b>שלב ז, בדיקות מעבדה:</b> "📎 צירוף הבדיקות". אפשר צילום, צילום מסך או קובץ PDF.</li></ul>
+      <li><b>שלב ח, בדיקות מעבדה:</b> "📎 צירוף הבדיקות". אפשר צילום, צילום מסך או קובץ PDF.</li></ul>
     <h3 class="info-sub" style="margin-top:12px">מה קורה כשלוחצים</h3>
     <ol class="hlp-steps"><li>הטלפון שואל מאיפה: <b>לצלם עכשיו</b> במצלמה, או <b>לבחור</b> תמונה שכבר יש בגלריה או בקבצים.</li>
       <li>אפשר לסמן כמה תמונות יחד (בבדיקות ובתסמינים).</li>
@@ -1739,7 +1734,7 @@ function renderEdit(){
       <div class="note warn" style="margin:0 0 10px">צילום פנים מזהה את המטופל. מצלמים רק בהסכמתו, ועדיף לחתוך את התמונה כך שהפנים לא יזוהו (למשל רק אזור העור הרלוונטי).</div>
       <div class="pgrid">${c.mainPhotos.map((p,i)=>`<div class="ph"><label class="img">${p.src ? `<img src="${esc(safeSrc(p.src))}" alt="">` : "צילום / בחירה"}${fileIn(`mainPhotos.${i}`,"set","צילום או בחירת תמונה")}</label><input type="text" data-path="mainPhotos.${i}.label" value="${esc(p.label)}" aria-label="שם התמונה">${tools(`mainPhotos.${i}`,{move:false})}</div>`).join("")}</div>
       <div class="adders"><button type="button" class="btn small" data-act="add-main-photo">+ עוד תמונה</button></div>
-    </div>${lessonBlock(c)}</section>`;
+    </div></section>`;
 
   // ב
   h += `<section class="card"><h2><span class="letter">ב</span>מטרות הטיפול (לפי סדר חשיבות)</h2>
@@ -1780,9 +1775,13 @@ function renderEdit(){
     <div class="elems-ed">${ELEMENTS.map(([k,name,col]) => `<div class="el-row"><span class="el-sw" style="background:${col}"></span><span class="el-name">${name}</span>${pctBtn(`general.${k}`, name, col)}<span class="el-pc">%</span></div>`).join("")}</div>
     <div id="elLive">${elLive(c.general)}</div></section>`;
 
-  // ז
+  // ז: the interpretation by the three-layer model, its own step right before the lab tests (user request, Dec 15 2026);
+  // in the document it stays last, after the labs
+  h += lessonBlock(c);
+
+  // ח
   // the simple way first: attach the report as it is (photo or PDF pages as pictures); turning it into a table is an extra
-  h += `<section class="card"><h2><span class="letter">ז</span>בדיקות מעבדה (לא חובה)</h2>
+  h += `<section class="card"><h2><span class="letter">ח</span>בדיקות מעבדה (לא חובה)</h2>
     <div class="note" style="margin-top:0">אפשר לדלג על השלב הזה וללחוץ "הבא". הדרך הפשוטה: לצרף את הבדיקות כמו שהן, צילום או קובץ PDF, והן יופיעו במסמך בדיוק כמו המקור. כל דו״ח בתמונה נפרדת.<button type="button" class="info-btn" data-info="photos" aria-haspopup="dialog">ⓘ איך מעלים תמונות?</button></div>
     <div class="adders" style="margin:0 0 10px">
       <span class="btn small primary filebtn">📎 צירוף הבדיקות (צילום או PDF)<input type="file" accept="image/*,application/pdf,.pdf" multiple class="pin" id="labAttach" aria-label="צירוף הבדיקות, צילום או PDF"></span></div>
@@ -2156,13 +2155,11 @@ function lessonLayer(key, title, q, pickLabel, pickKey){
     ${area(`${P}.tactic`, "", "טקטיקה (לא חובה)")}
     <div class="ly-herbs"><span class="fld-l">צמחים</span>${itemsBlock(`${P}.herbs`, "צמח", "התפקיד שלו", true)}</div></div>`;
 }
-let lessonOpen = false;
-document.addEventListener("toggle", e => { if (e.target && e.target.id === "lessonBox") lessonOpen = e.target.open; }, true);
 function lessonBlock(c){
   const l = c.lesson;
   const goals = c.goals.filter(g => has(g.title)).map(g => g.title.trim());
-  return `<details class="sub lesson" id="lessonBox"${lessonOpen || lessonHas(l) ? " open" : ""}><summary><span class="ls-t">🌳 פענוח לפי מודל שלוש השכבות</span><span class="ls-s">שורש, גזע וענפים · פורמולה · המלצות</span></summary>
-    <div class="note" style="margin-top:8px">הפענוח שלך למקרה (אפשר למלא גם בזמן השיעור). כל שדה לא חובה: מה שנשאר ריק לא יופיע. במסמך הוא מופיע בסוף, אחרי בדיקות המעבדה.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
+  return `<section class="card lesson-step" id="lessonBox"><h2><span class="letter">ז</span>פענוח לפי מודל שלוש השכבות (לא חובה)</h2>
+    <div class="note" style="margin-top:0">הפענוח שלך למקרה (אפשר למלא גם בזמן השיעור). כל שדה לא חובה: מה שנשאר ריק לא יופיע. במסמך הוא מופיע בסוף, אחרי בדיקות המעבדה.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
     ${area("lesson.oneLine", "למשל: אישה בת 42, פסוריאזיס וגלי חום, סטרס ממושך", "המקרה בשורה אחת")}
     ${lessonLayer("root", "שורש", "למה? מקור התהליך", "מערכת שליטה", "l_axis")}
     ${lessonLayer("trunk", "גזע", "איך? טבע התהליך", "איזה גזע", "l_side")}
@@ -2192,7 +2189,7 @@ function lessonBlock(c){
       ${area("lesson.notes.learned", "", "מה למדתי מהמקרה")}
       ${area("lesson.notes.questions", "", "שאלות פתוחות")}
       ${area("lesson.notes.followup", "", "מעקב ופגישה הבאה")}</div>
-  </details>`;
+  </section>`;
 }
 
 /* ---------- picker window (systems, meds) ---------- */
@@ -3237,7 +3234,7 @@ function buildDoc(c, o = {}){
   h += `<h1>${part === "lesson" ? "פענוח לפי מודל שלוש השכבות" : "הצגת מקרה"}</h1>`;
   if (part === "lesson"){
     const ls = lessonDoc(c, true);
-    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא פענוח לפי מודל שלוש השכבות (בשלב א, בתחתית).</p>`;
+    h += ls ? `<div class="lesson-doc">${ls}</div>` : `<p class="empty-doc">עוד לא מולא פענוח לפי מודל שלוש השכבות (בשלב ז בטופס).</p>`;
     h += `<div class="copyright"><span class="cr-c" aria-hidden="true">©</span> כל הזכויות שמורות ל<strong>גולן גבריאל פניכל</strong></div>`;
     return h;
   }
@@ -3645,8 +3642,8 @@ window.caseApp = {
 <script>
 // editor as steps: one section at a time, a clickable step bar on top, back/next below (user request, Dec 2026)
 {
-const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","בדיקות מעבדה","סיום ו-PDF"];
-const LET = ["א","ב","ג","ד","ה","ו","ז","✓"];
+const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","פענוח שלוש השכבות","בדיקות מעבדה","סיום ו-PDF"];
+const LET = ["א","ב","ג","ד","ה","ו","ז","ח","✓"];
 const LAST = STEPS.length - 1;
 const ed = document.getElementById("edit");
 let step = 0, busy = false, fromHome = true;
@@ -3667,8 +3664,9 @@ function marks(){
   ed.querySelectorAll(".st-btn").forEach((b,i) => { if (i < LAST) b.classList.toggle("done", filled(ss[i])); });
   ed.querySelectorAll(".finish .sum button").forEach((b,i) => {
     const ok = filled(ss[i]), s = b.querySelector(".s-st");
-    // lab tests are optional: an empty step is not a missing one
-    s.className = "s-st " + (ok ? "ok" : i === 6 ? "" : "no"); s.textContent = ok ? "✓ מולא" : i === 6 ? "לא חובה" : "עוד לא מולא";
+    // the interpretation (ז) and the lab tests (ח) are optional: an empty step is not a missing one
+    const opt = i === 6 || i === 7;
+    s.className = "s-st " + (ok ? "ok" : opt ? "" : "no"); s.textContent = ok ? "✓ מולא" : opt ? "לא חובה" : "עוד לא מולא";
   });
 }
 function go(n, scroll){
@@ -3827,6 +3825,6 @@ html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
   document.addEventListener("input", e => { if (e.target === document.activeElement && isField(e.target)) later(); });
 })();
 </script>
-<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=2"><\/script>');</script>
+<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=3"><\/script>');</script>
 </body>
 </html>
