@@ -1260,11 +1260,11 @@ const INFO = {
   }},
   news: {title:"מה יש בכלי", html:`<p class="info-sub">הכלי עודכן. זה מה שיש בו עכשיו:</p>
     <ul class="nw-list">
-      <li class="nw-item"><h3>📋 טופס בשמונה שלבים</h3><p>פרטים כלליים, מטרות הטיפול, סימנים ותסמינים, תרופות ותוספים, דפוסי חיים, יסודות, בדיקות מעבדה וסיום. אפשר לעבור בין השלבים בכל סדר.</p></li>
+      <li class="nw-item"><h3>📋 טופס בתשעה שלבים</h3><p>פרטים כלליים, מטרות הטיפול, סימנים ותסמינים, תרופות ותוספים, דפוסי חיים, יסודות, פענוח שלוש השכבות, בדיקות מעבדה וסיום. אפשר לעבור בין השלבים בכל סדר.</p></li>
       <li class="nw-item"><h3>📷 תמונות</h3><p>פנים, לשון, עור וציפורניים, וגם תמונות לכל מערכת בתסמינים. מצלמים או בוחרים מהגלריה.</p></li>
       <li class="nw-item"><h3>🔥 יסודות</h3><p>עיגול צבעוני של רוח, אש, מים ועפר. לוחצים על המספר ובוחרים אחוז מלוח מספרים. המספר שמשלים ל‑100% מסומן.</p></li>
       <li class="nw-item"><h3>🧾 בדיקות מעבדה</h3><p>מצרפים צילום מסך, תמונה או PDF. אפשר להפוך צילום לטבלה שמסמנת ערכים חריגים.</p></li>
-      <li class="nw-item"><h3>🌳 פענוח שורש, גזע וענפים</h3><p>תיבה בשלב הראשון. בוחרים צמחים מרשימה של 233 צמחים (חיפוש גם באנגלית ובלטינית), ומוסיפים צמחים עם תפקיד: תומך, מאחד או מאזן.</p></li>
+      <li class="nw-item"><h3>🌳 פענוח שורש, גזע וענפים</h3><p>שלב משלו, לפני בדיקות המעבדה. בוחרים צמחים מרשימה של 233 צמחים (חיפוש גם באנגלית ובלטינית), ומוסיפים צמחים עם תפקיד: תומך, מאחד או מאזן.</p></li>
       <li class="nw-item"><h3>🧪 פורמולה</h3><p>מתמלאת לבד מהצמחים שבחרתם בפענוח. מוסיפים מינון וכמה פעמים ביום.</p></li>
       <li class="nw-item"><h3>📄 מסמך מוכן</h3><p>בסיום נוצר מסמך מסודר להדפסה או לשמירה כ‑PDF.</p></li>
       <li class="nw-item"><h3>🎓 הפקה ללימוד</h3><p>גרסה של המסמך לשיתוף בקבוצה, בלי הפרטים שמזהים את המטופל.</p></li>
@@ -2034,6 +2034,13 @@ function resortMeals(){
   const before = cur.diet.slice(); sortMeals(cur.diet);
   if (cur.diet.some((d,i) => d !== before[i])){ touch(); setTimeout(renderEdit, 0); }
 }
+// number fields (age, height, weight, percent, times) keep only digits, so typed words never become "0" in the document.
+// Capture phase: runs before the handler that saves the value.
+$("#edit").addEventListener("input", e => {
+  const t = e.target, k = t.dataset && t.dataset.combo; if (!k || !COMBO[k] || COMBO[k].text) return;
+  const v = t.value.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/,/g, ".").replace(isTimeKind(k) ? /[^\d:.]/g : /[^\d.]/g, "");
+  if (v !== t.value){ const at = Math.max(0, (t.selectionStart || 0) - (t.value.length - v.length)); t.value = v; try { t.setSelectionRange(at, at); } catch(_){} }
+}, true);
 $("#edit").addEventListener("focusin", e => { const t = e.target; if (t.dataset && t.dataset.combo){ t.dataset.fresh = "1"; t.dataset.arrowed = ""; comboOpen(t); } });
 $("#edit").addEventListener("focusout", e => {
   const t = e.target; if (!t.dataset || !t.dataset.combo) return;
