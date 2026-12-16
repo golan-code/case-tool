@@ -598,12 +598,13 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
   <section id="preview" class="view" aria-label="תצוגה מקדימה">
     <div class="preview-bar">
       <button class="btn" type="button" id="backToEdit">חזרה לעריכה</button>
-      <button class="btn primary" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
+      <button class="btn primary" type="button" id="doShare">📤 שליחת PDF</button>
+      <button class="btn" type="button" id="doPrint">הדפסה / שמירה כ-PDF</button>
       <button class="btn" type="button" id="pvSave">שמירת קובץ תיק</button>
       <button class="btn" type="button" id="teachBtn" aria-pressed="false">הפקה ללימוד</button>
       <label class="part-pick">מה במסמך:<select id="docPart"><option value="all">הכל</option><option value="prep">רק ההכנה לשיעור</option><option value="lesson">רק הפענוח</option></select></label>
       <button type="button" class="info-btn ff-help" data-info="files" aria-haspopup="dialog">ⓘ איזה קובץ לבחור?</button>
-      <span class="tip">במחשב: בחלון ההדפסה בחרו "שמירה כ-PDF". באייפון: הדפסה ← כפתור השיתוף ← שמירה בקבצים.</span>
+      <span class="tip">"שליחת PDF" מכין קובץ PDF ופותח את חלון השיתוף של הטלפון (וואטסאפ, מייל, שמירה בקבצים). במחשב הקובץ יורד ישר.</span>
     </div>
     <div class="note warn pv-bk" id="pvBk" role="status" hidden>קובץ ה-PDF הוא מסמך לקריאה ולהדפסה, ואי אפשר לפתוח אותו שוב בכלי. לכן התיק עדיין לא מגובה. כדי לגבות אותו, לחצו על "שמירת קובץ תיק".</div>
     <div class="teach" id="teachBox" hidden>
@@ -3496,13 +3497,14 @@ function syncTeach(){
 }
 function openPreview(){
   flush();
+  pdfReady = null; if ($("#doShare")) $("#doShare").textContent = "📤 שליחת PDF";
   $("#pvBk").hidden = true;
   teachOn = false; syncTeach();
   renderDoc();
   show("preview");
 }
-$("#docPart").addEventListener("change", () => renderDoc());
-$("#teachBtn").addEventListener("click", () => { if (!cur) return; teachOn = !teachOn; syncTeach(); renderDoc(); });
+$("#docPart").addEventListener("change", () => { pdfReady = null; $("#doShare").textContent = "📤 שליחת PDF"; renderDoc(); });
+$("#teachBtn").addEventListener("click", () => { if (!cur) return; pdfReady = null; $("#doShare").textContent = "📤 שליחת PDF"; teachOn = !teachOn; syncTeach(); renderDoc(); });
 [["tRes","residence"],["tOcc","occupation"],["tNames","names"]].forEach(([id, k]) => $("#" + id).addEventListener("input", e => {
   if (!cur) return; teachOpts(cur)[k] = e.target.value; touchView(); renderDoc();
 }));
@@ -3528,6 +3530,110 @@ $("#doPrint").addEventListener("click", ()=>{
   setTimeout(()=>{ if (cur) $("#pvBk").hidden = isBackedUp(cur); }, 300);
 });
 $("#pvSave").addEventListener("click", exportCase);
+
+/* ---------- PDF to send: builds a real PDF file and opens the phone's share sheet (WhatsApp, mail…).
+   Works also from the Home Screen icon on iPhone, where the print window offers only "save". ---------- */
+function shLoadScript(src){
+  return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+}
+let shPdfLibs = null;
+function shPdfLoad(){
+  if (!shPdfLibs) shPdfLibs = Promise.all([
+    window.html2canvas ? 0 : shLoadScript("pdf/html2canvas.min.js"),
+    window.jspdf ? 0 : shLoadScript("pdf/jspdf.umd.min.js")
+  ]).catch(e => { shPdfLibs = null; throw e; });
+  return shPdfLibs;
+}
+function pdfName(){
+  const base = $("#docPart").value === "lesson" ? "פענוח לפי מודל שלוש השכבות" : "הצגת מקרה";
+  const n = teachOn ? base + " - ללימוד" : base + (cur && aboutText(cur.general) ? " - " + aboutText(cur.general) : "");
+  return n.replace(/[\\/:*?"<>|]+/g, " ").trim() + ".pdf";
+}
+async function buildPdf(){
+  await shPdfLoad();
+  try{ if (document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
+  // A4 with the same margins as printing (13mm top/bottom, 14mm sides): text area 182 x 271 mm
+  const W = 688, PH = Math.floor(W * 271 / 182);
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = "position:absolute;left:-12000px;top:0;width:" + W + "px;background:#fff";
+  const paper = document.createElement("div");
+  paper.className = "paper";
+  paper.style.cssText = "box-shadow:none;margin:0;padding:0;max-width:none;width:" + W + "px;border-radius:0;background:#fff";
+  const doc = $("#printRoot").cloneNode(true);
+  doc.removeAttribute("id");
+  paper.appendChild(doc); host.appendChild(paper); document.body.appendChild(host);
+  try{
+    await Promise.all([...host.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    const top0 = host.getBoundingClientRect().top, total = Math.ceil(host.scrollHeight);
+    // never cut through a line of text, a photo or a table row: page breaks go between them
+    const boxes = [];
+    const tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    const rg = document.createRange();
+    for (let n; (n = tw.nextNode()); ){
+      if (!n.nodeValue.trim()) continue;
+      rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) if (r.height) boxes.push([r.top - top0, r.bottom - top0]);
+    }
+    host.querySelectorAll("img,svg,canvas,tr,figure").forEach(el => { const r = el.getBoundingClientRect(); if (r.height && r.height < PH * .9) boxes.push([r.top - top0, r.bottom - top0]); });
+    const ends = [...new Set(boxes.map(b => Math.ceil(b[1]) + 2))].sort((a, b) => a - b);
+    const free = y => !boxes.some(b => b[0] < y - 1 && b[1] > y + 1);
+    const cuts = [0];
+    while (total - cuts[cuts.length - 1] > PH){
+      const st = cuts[cuts.length - 1], lim = st + PH;
+      let best = 0;
+      for (const y of ends){ if (y > lim) break; if (y > st + PH * .4 && free(y)) best = y; }
+      cuts.push(best || lim);
+    }
+    cuts.push(total);
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    const mmPerPx = 182 / W;
+    for (let i = 0; i < cuts.length - 1; i++){
+      const y = cuts[i], h = cuts[i + 1] - y;
+      if (h < 2) continue;
+      const cv = await html2canvas(host, { scale: 2, y, height: h, width: W, windowWidth: W, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      if (i) pdf.addPage();
+      pdf.addImage(cv.toDataURL("image/jpeg", .88), "JPEG", 14, 13, 182, h * mmPerPx);
+      cv.width = cv.height = 0;
+    }
+    return new File([pdf.output("blob")], pdfName(), { type: "application/pdf" });
+  } finally { host.remove(); }
+}
+let pdfReady = null;
+function shareBtnText(t){ $("#doShare").textContent = t; }
+function afterPdf(){ setTimeout(()=>{ if (cur) $("#pvBk").hidden = isBackedUp(cur); }, 300); }
+async function sendPdf(file){
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try{
+      await navigator.share({ files: [file], title: file.name.replace(/\.pdf$/, "") });
+      pdfReady = null; shareBtnText("📤 שליחת PDF"); afterPdf();
+    }catch(e){
+      if (e && e.name === "AbortError"){ pdfReady = null; shareBtnText("📤 שליחת PDF"); return; }
+      // the phone wants a fresh tap before it opens the share window
+      pdfReady = file; shareBtnText("📤 הקובץ מוכן, לחצו לשליחה");
+    }
+    return;
+  }
+  // no share window (most computers): download the file
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 8000);
+  pdfReady = null; shareBtnText("📤 שליחת PDF"); status("קובץ ה-PDF ירד למחשב"); afterPdf();
+}
+$("#doShare").addEventListener("click", async ()=>{
+  if (!cur) return;
+  const b = $("#doShare");
+  if (pdfReady){ sendPdf(pdfReady); return; }
+  if (b.disabled) return;
+  b.disabled = true; shareBtnText("מכין PDF…");
+  let file = null;
+  try{ file = await buildPdf(); }
+  catch(e){ status("לא הצלחנו להכין PDF. אפשר להשתמש ב\"הדפסה / שמירה כ-PDF\"."); shareBtnText("📤 שליחת PDF"); }
+  b.disabled = false;
+  if (file) sendPdf(file);
+});
 
 /* ---------- home events ---------- */
 $("#newCase").addEventListener("click", async ()=>{
