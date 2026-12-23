@@ -607,6 +607,7 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
       <span class="tip">"שליחת PDF" מכין קובץ PDF ופותח את חלון השיתוף של הטלפון (וואטסאפ, מייל, שמירה בקבצים). במחשב הקובץ יורד ישר.</span>
     </div>
     <div class="note warn pv-bk" id="pvBk" role="status" hidden>קובץ ה-PDF הוא מסמך לקריאה ולהדפסה, ואי אפשר לפתוח אותו שוב בכלי. לכן התיק עדיין לא מגובה. כדי לגבות אותו, לחצו על "שמירת קובץ תיק".</div>
+    <div class="note warn pv-bk" id="pvMiss" role="status" hidden></div>
     <div class="teach" id="teachBox" hidden>
       <h2>גרסה ללימוד</h2>
       <p class="t-note">כל התוכן הקליני נשאר: התמונות, התסמינים, המצב הרגשי, הזוגיות, המשפחה והגיל. מוסתר רק מה שמזהה את האדם. השינויים חלים רק על המסמך הזה, לא על התיק.</p>
@@ -1775,7 +1776,7 @@ function renderEdit(){
 
   // ג
   h += `<section class="card"><h2><span class="letter">ג</span>סימנים ותסמינים לפי מערכות</h2>
-    <div class="note" style="margin-top:0">${c.systems.length ? "מערכת בלי סימנים לא תופיע ב-PDF. סימן בלי תיאור יופיע ב-PDF בשמו בלבד." : "עדיין לא נבחרה מערכת. לחצו על \"+ הוספת מערכת\" ובחרו מהרשימה."}</div>
+    <div class="note" style="margin-top:0">${c.systems.length ? "מערכת שנבחרה מהרשימה ולא נכתב בה סימן לא תופיע ב-PDF. סימן בלי תיאור יופיע ב-PDF בשמו בלבד." : "עדיין לא נבחרה מערכת. לחצו על \"+ הוספת מערכת\" ובחרו מהרשימה."}</div>
     ${c.systems.map((s,si)=>`<div class="sub"><div class="sub-head">${inp(`systems.${si}.name`,"שם המערכת")}${tools(`systems.${si}`)}</div>
       ${itemsBlock(`systems.${si}.items`,"סימן","תיאור")}
       ${photosBlock(`systems.${si}.photos`,"כיתוב")}</div>`).join("")}
@@ -3202,7 +3203,9 @@ $("#unlockForm").addEventListener("submit", async e => {
 function liList(items, titleAlone){
   // meds: the type is pre-filled from the list, so it prints only with a detail.
   // symptoms: the name is typed by the user, so a symptom with no description still prints (titleAlone)
-  const rows = items.filter(it => has(it.text) || (titleAlone && has(it.title)));
+  // titleAlone may be a function of the title: true = the user typed it, so it prints by itself
+  const alone = typeof titleAlone === "function" ? titleAlone : () => !!titleAlone;
+  const rows = items.filter(it => has(it.text) || (has(it.title) && alone(it.title.trim())));
   if (!rows.length) return "";
   return `<ul>${rows.map(it => has(it.title) && has(it.text)
     ? `<li><b>${esc(it.title.trim())}:</b> ${esc(it.text.trim())}</li>`
@@ -3266,6 +3269,9 @@ function lessonDoc(c, standalone){
   if (notes.length) h += notes.map(([k,n]) => `<h3>${n}</h3><div class="free">${t(l.notes[k])}</div>`).join("");
   return h;
 }
+const typedSystem = s => has(s.name) && !SYSTEM_LIST.includes(s.name.trim());
+// systems picked from the list with no symptom and no photo: they are left out of the document
+const emptySystems = c => c.systems.filter(s => has(s.name) && !typedSystem(s) && !liList(s.items, true) && !photoRow(s.photos, "sym", "caption")).map(s => s.name.trim());
 function buildDoc(c, o = {}){
   const g = c.general;
   // each section has a fixed letter; an empty section is not printed and no other section takes its letter
@@ -3320,14 +3326,16 @@ function buildDoc(c, o = {}){
   }
 
   // ג
-  const sys = c.systems.map(s => ({s, list: liList(s.items, true), ph: photoRow(s.photos, "sym", "caption")})).filter(x => x.list || x.ph);
+  const sys = c.systems.map(s => ({s, list: liList(s.items, true), ph: photoRow(s.photos, "sym", "caption")}))
+    // a system picked from the list with nothing under it is not printed (the preview says so); a name the user typed is content, so it prints
+    .filter(x => x.list || x.ph || typedSystem(x.s));
   if (sys.length){
     h += sec("ג", "סימנים ותסמינים לפי מערכות");
     h += sys.map(x => `${has(x.s.name)?`<h3>${esc(x.s.name)}</h3>`:""}${x.list}${x.ph}`).join("");
   }
 
   // ד
-  const meds = liList(c.meds);
+  const meds = liList(c.meds, t => !MED_LIST.includes(t));
   if (meds){ h += sec("ד", "תרופות, תוספים, משני תודעה"); h += meds; }
 
   // ה
@@ -3482,6 +3490,9 @@ function renderDoc(){
   const root = $("#printRoot");
   root.classList.toggle("teaching", teachOn && teachOpts(cur).eyes);
   const part = $("#docPart").value;
+  const miss = part === "lesson" ? [] : emptySystems(cur), mb = $("#pvMiss");
+  mb.hidden = !miss.length;
+  mb.textContent = miss.length ? `לא מופיע במסמך, כי לא נכתב שם סימן: ${miss.join(", ")}. כדי להוסיף, לחצו "חזרה לעריכה" וכתבו בשלב ג.` : "";
   root.innerHTML = teachOn ? buildDoc(teachCase(cur), {teach: teachOpts(cur), part}) : buildDoc(cur, {part});
 }
 function syncTeach(){
@@ -3499,6 +3510,8 @@ function openPreview(){
   flush();
   pdfReady = null; if ($("#doShare")) $("#doShare").textContent = "📤 שליחת PDF";
   $("#pvBk").hidden = true;
+  // always start from the whole document: a choice left from another case would silently hide sections
+  $("#docPart").value = "all";
   teachOn = false; syncTeach();
   renderDoc();
   show("preview");
