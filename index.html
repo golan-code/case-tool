@@ -16,7 +16,7 @@ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigato
 <script>// design "יער לילה" is the design for everyone (user's decision, Dec 15 2026). The admin's switch back to the
 // old design was removed (Dec 15 2026); an old "v1" flag left on a device is wiped here.
 (function(){var on=true;try{localStorage.removeItem("case-tool-ui");}catch(e){}
-if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=6">');}
+if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=7">');}
 window.isV2=function(){return document.documentElement.getAttribute("data-ui")==="v2";};})();
 </script>
 <script>// display mode (day / night / automatic), saved per device; set before the page paints
@@ -134,6 +134,8 @@ textarea{resize:vertical;min-height:44px;overflow:hidden}
 .goal-row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;margin-bottom:8px}
 .goal-row .num{background:var(--amber-soft);color:var(--amber);border-radius:7px;padding:8px 10px;font-weight:700;white-space:nowrap}
 .goal-row .stack{display:grid;gap:6px}
+.goal-more[hidden]{display:none}
+.goal-add{justify-self:start;border:0;background:none;padding:8px 0;min-height:40px;font:inherit;font-size:14.5px;color:var(--green);cursor:pointer}
 .lsub{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .lsub.first{border-top:0;margin-top:0;padding-top:0}
 .free-txt{margin-top:12px}
@@ -1200,6 +1202,10 @@ const has = s => s != null && String(s).trim() !== "";
 const safeSrc = s => typeof s === "string" && /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+\/=\s]+$/i.test(s) ? s : "";
 const item = (title="", text="") => ({title, text});
 function getPath(o, p){ return p.split(".").reduce((a,k)=> a == null ? undefined : a[k], o); }
+// shown in the empty goal line; "למשל" makes it clear it is an example and not a ready heading
+const GOAL_EX = ["למשל: ירידה במשקל", "למשל: שינה טובה יותר", "למשל: פחות כאבי ראש"];
+// a goal in one line: its title, or the detail when only that was written
+const goalText = g => String(has(g.title) ? g.title : g.detail || "").trim();
 function setPath(o, p, v){ const ks = p.split("."); const last = ks.pop(); const t = ks.reduce((a,k)=>a[k], o); t[last] = v; }
 function parentOf(p){ const ks = p.split("."); const i = +ks.pop(); return {arr:getPath(cur, ks.join(".")), i}; }
 function fmtDate(t){ try{ return new Date(t).toLocaleDateString("he-IL",{day:"numeric",month:"numeric",year:"numeric"}); }catch(e){ return ""; } }
@@ -1772,7 +1778,7 @@ function renderEdit(){
 
   // ב
   h += `<section class="card"><h2><span class="letter">ב</span>מטרות הטיפול (לפי סדר חשיבות)</h2>
-    ${c.goals.map((g,i)=>`<div class="goal-row"><span class="num">${i+1}</span><div class="stack">${inp(`goals.${i}.title`, `מטרה ${ORD[i]||(i+1)}`)}${area(`goals.${i}.detail`,"פירוט (לא חובה)")}</div></div>`).join("")}</section>`;
+    ${c.goals.map((g,i)=>`<div class="goal-row"><span class="num">${i+1}</span><div class="stack">${inp(`goals.${i}.title`, GOAL_EX[i] || GOAL_EX[0], "מה המטרה?")}<div class="goal-more"${has(g.detail) ? "" : " hidden"}>${area(`goals.${i}.detail`,"","פירוט (לא חובה)")}</div>${has(g.detail) ? "" : `<button type="button" class="goal-add" data-act="goal-detail">+ הוספת פירוט</button>`}</div></div>`).join("")}</section>`;
 
   // ג
   h += `<section class="card"><h2><span class="letter">ג</span>סימנים ותסמינים לפי מערכות</h2>
@@ -1891,6 +1897,8 @@ $("#edit").addEventListener("click", e => {
     }
     case "del": { if (/^lesson\.formula\.\d+$/.test(p)){ const r = getPath(c, p), h = hName(r && r.herb); if (h && fxWanted(c.lesson).some(w => w[0] === h)){ if (!Array.isArray(c.lesson.fxOff)) c.lesson.fxOff = []; c.lesson.fxOff.push(h); } }
       const {arr, i} = parentOf(p); const [gone] = arr.splice(i,1); offerUndo(arr, i, gone, p); break; }
+    // the detail line of a goal stays closed until asked for, so the goal itself is written in the top line
+    case "goal-detail": { const m = b.previousElementSibling, t = m.querySelector("textarea"); m.hidden = false; b.remove(); grow(t); t.focus(); return; }
     case "add-item": getPath(c,p).push(item()); break;
     case "add-system": openPicker("system"); return;
     case "add-med": openPicker("med"); return;
@@ -2198,7 +2206,7 @@ function lessonLayer(key, title, q, pickLabel, pickKey){
 }
 function lessonBlock(c){
   const l = c.lesson;
-  const goals = c.goals.filter(g => has(g.title)).map(g => g.title.trim());
+  const goals = c.goals.map(goalText).filter(has);
   return `<section class="card lesson-step" id="lessonBox"><h2><span class="letter">ז</span>פענוח לפי מודל שלוש השכבות (לא חובה)</h2>
     <div class="note" style="margin-top:0">הפענוח שלך למקרה (אפשר למלא גם בזמן השיעור). כל שדה לא חובה: מה שנשאר ריק לא יופיע. במסמך הוא מופיע בסוף, אחרי בדיקות המעבדה.${goals.length ? `<br><b>מטרות הטיפול:</b> ${goals.map(esc).join(" · ")}` : ""}</div>
     ${area("lesson.oneLine", "למשל: אישה בת 42, פסוריאזיס וגלי חום, סטרס ממושך", "המקרה בשורה אחת")}
@@ -3240,8 +3248,8 @@ function lessonDoc(c, standalone){
   let h = "";
   if (standalone){
     const g = c.general, who = [g.sex, has(g.age) ? (g.sex === "אישה" ? "בת " : g.sex === "גבר" ? "בן " : "גיל ") + String(g.age).trim() : ""].filter(has).join(", ");
-    const goals = c.goals.filter(x => has(x.title));
-    if (who || goals.length) h += `<div class="lesson-ctx">${who ? `<div><span class="lb">מטופל/ת:</span> ${esc(who)}</div>` : ""}${goals.length ? `<div><span class="lb">מטרות הטיפול:</span> ${goals.map((x,i) => `${i+1}. ${t(x.title)}`).join(" &nbsp; ")}</div>` : ""}</div>`;
+    const goals = c.goals.map(goalText).filter(has);
+    if (who || goals.length) h += `<div class="lesson-ctx">${who ? `<div><span class="lb">מטופל/ת:</span> ${esc(who)}</div>` : ""}${goals.length ? `<div><span class="lb">מטרות הטיפול:</span> ${goals.map((x,i) => `${i+1}. ${t(x)}`).join(" &nbsp; ")}</div>` : ""}</div>`;
   }
   if (has(l.oneLine)) h += `<div class="one-line">${t(l.oneLine)}</div>`;
   h += layer("root", "שורש", "למה?", "מערכת שליטה") + layer("trunk", "גזע", "איך?", "גזע");
@@ -3318,11 +3326,11 @@ function buildDoc(c, o = {}){
   if (has(c.story)) h += `<div class="sec">תיאור המקרה</div><div class="para">${esc(c.story.trim())}</div>`;
 
   // ב
-  // a goal keeps the number of its place in the editor; an empty goal is not printed
-  const goals = c.goals.map((x,i) => [x,i]).filter(([x]) => has(x.title));
+  // a goal keeps the number of its place in the editor; an empty goal is not printed. A goal written only in the detail box prints too
+  const goals = c.goals.map((x,i) => [x,i]).filter(([x]) => has(x.title) || has(x.detail));
   if (goals.length){
     h += sec("ב", "מטרות הטיפול (לפי סדר חשיבות)");
-    h += goals.map(([x,i])=>`<div class="goal">${i+1}. מטרה ${ORD[i]||(i+1)} — ${esc(x.title.trim())}${has(x.detail)?`<div class="gd">${esc(x.detail.trim())}</div>`:""}</div>`).join("");
+    h += goals.map(([x,i])=>`<div class="goal">${i+1}. מטרה ${ORD[i]||(i+1)}${has(x.title) ? ` — ${esc(x.title.trim())}` : ""}${has(x.detail)?`<div class="gd">${esc(x.detail.trim())}</div>`:""}</div>`).join("");
   }
 
   // ג
@@ -3339,14 +3347,14 @@ function buildDoc(c, o = {}){
   if (meds){ h += sec("ד", "תרופות, תוספים, משני תודעה"); h += meds; }
 
   // ה
-  const diet = sortMeals(c.diet.filter(d => has(d.text)));
+  const diet = sortMeals(c.diet.filter(d => has(d.text) || (has(d.meal) && !MEAL_LIST.includes(d.meal.trim()))));
   const groups = LIFE.map(g => ({g, rows: g.fields.filter(([k]) => has(c.life[g.key][k]))})).filter(x => x.rows.length);
-  const extra = c.life.extra.filter(it => has(it.text));
+  const extra = c.life.extra.filter(it => has(it.text) || has(it.title));
   const actsFor = k => c.life.acts.filter(a => a.kind === k && (has(a.name) || has(a.detail)));
   const actsHtml = ["activity","hobby"].map(k => { const rows = actsFor(k); return rows.length ? `<h3>${ACT_KINDS[k].title}</h3><ul>${rows.map(a => has(a.name) && has(a.detail) ? `<li><b>${esc(a.name.trim())}:</b> ${esc(a.detail.trim())}</li>` : `<li>${esc((a.name || a.detail).trim())}</li>`).join("")}</ul>` : ""; }).join("");
   if (diet.length || has(c.dietNotes) || groups.length || extra.length || actsHtml){
     h += sec("ה", "דפוסי חיים");
-    if (diet.length) h += `<h3>ארוחות</h3><table>${diet.map(d=>`<tr><td class="meal">${esc(d.meal)}${has(d.time)?`<small>${esc(d.time)}</small>`:""}</td><td class="pre">${esc(d.text.trim())}</td></tr>`).join("")}</table>`;
+    if (diet.length) h += `<h3>ארוחות</h3><table>${diet.map(d=>`<tr><td class="meal">${esc(d.meal)}${has(d.time)?`<small>${esc(d.time)}</small>`:""}</td><td class="pre">${esc((d.text || "").trim())}</td></tr>`).join("")}</table>`;
     if (has(c.dietNotes)) h += `<h3>${diet.length ? "הערות על התזונה" : "תזונה"}</h3><div class="para">${esc(c.dietNotes.trim())}</div>`;
     // drinks, then activities and hobbies, then the rest
     const groupHtml = ({g, rows}) => {
@@ -3355,7 +3363,7 @@ function buildDoc(c, o = {}){
       return `<h3>${esc(g.title)}</h3><ul>${rows.map(([k,label]) => `<li><b>${esc(label)}:</b> ${esc(L[k].trim())}</li>`).join("")}</ul>`;
     };
     h += groups.filter(x => x.g.key === "drinks").map(groupHtml).join("") + actsHtml + groups.filter(x => x.g.key !== "drinks").map(groupHtml).join("");
-    h += extra.map(it => `${has(it.title)?`<h3>${esc(it.title.trim())}</h3>`:""}<ul><li>${esc(it.text.trim())}</li></ul>`).join("");
+    h += extra.map(it => `${has(it.title)?`<h3>${esc(it.title.trim())}</h3>`:""}${has(it.text)?`<ul><li>${esc(it.text.trim())}</li></ul>`:""}`).join("");
   }
 
   // ו
