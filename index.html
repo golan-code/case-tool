@@ -3617,7 +3617,10 @@ let pdfReady = null;
 function shareBtnText(t){ $("#doShare").textContent = t; }
 function afterPdf(){ setTimeout(()=>{ if (cur) $("#pvBk").hidden = isBackedUp(cur); }, 300); }
 async function sendPdf(file){
-  if (navigator.canShare && navigator.canShare({ files: [file] })){
+  // the share window only on phones and tablets; on a computer (Windows Chrome/Edge also offer a share window,
+  // with no plain "save") the file downloads straight away
+  const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (phone && navigator.canShare && navigator.canShare({ files: [file] })){
     try{
       await navigator.share({ files: [file], title: file.name.replace(/\.pdf$/, "") });
       pdfReady = null; shareBtnText("📤 שליחת PDF"); afterPdf();
