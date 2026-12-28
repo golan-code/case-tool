@@ -15,6 +15,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const STEPS = ["פרטים כלליים","מטרות הטיפול","סימנים ותסמינים","תרופות ותוספים","דפוסי חיים","יסודות","פענוח שלוש השכבות","בדיקות מעבדה","סיום ו-PDF"];
 const LET = ["א","ב","ג","ד","ה","ו","ז","ח","ט"];
 const N = STEPS.length;
+const HX = !!window.hxDress;   // the admin's herbs-app look (look-herbs/herbs.js) draws the header and the bottom bar itself
 const has = s => s != null && String(s).trim() !== "";
 
 /* ---------- a progress ring: the share of the circle, and what is written in it ---------- */
@@ -35,7 +36,7 @@ syncView();
 
 /* ---------- top bar ---------- */
 const hdrHome = $("#hdrHome");
-if (hdrHome) hdrHome.textContent = "→ התיקים";
+if (hdrHome && !HX) hdrHome.textContent = "→ התיקים";
 const more = $("#hdrMore");
 if (more) more.hidden = false;   // only the admin ever has the new design on
 
@@ -159,7 +160,7 @@ function syncSteps(){
     hb = document.createElement("button");
     hb.type = "button"; hb.className = "v2-step"; hb.setAttribute("aria-haspopup", "dialog");
     st.appendChild(hb);
-    hb.addEventListener("click", openSteps);
+    hb.addEventListener("click", HX ? () => window.hxAll() : openSteps);
   }
   const i = curStep();
   const nav = ed.querySelector(".step-nav");
@@ -167,13 +168,13 @@ function syncSteps(){
   if (sig !== lastSig || !hb.firstChild){
     lastSig = sig;
     hb.setAttribute("aria-label", `רשימת השלבים, שלב ${i + 1} מתוך ${N}: ${STEPS[i]}`);
-    hb.innerHTML = ring(72, 3, (i + 1) / N, `${i + 1}<small>/${N}</small>`, "") +
+    hb.innerHTML = HX ? window.hxHead(i) : ring(72, 3, (i + 1) / N, `${i + 1}<small>/${N}</small>`, "") +
       `<span class="tx"><span class="k">שלב ${LET[i]}׳</span><span class="nm">${esc(STEPS[i])}</span><span class="nx">${i < N - 1 ? "הבא בתור: " + esc(STEPS[i + 1]) : "השלב האחרון: שמירה והפקת המסמך"}</span></span>`;
   }
   if (nav){
     const prev = nav.querySelector("[data-st=prev]"), next = nav.querySelector("[data-st=next]");
-    if (prev && prev.textContent !== "→"){ prev.textContent = "→"; prev.setAttribute("aria-label", "לשלב הקודם"); }
-    if (next && i < N - 1){
+    if (!HX && prev && prev.textContent !== "→"){ prev.textContent = "→"; prev.setAttribute("aria-label", "לשלב הקודם"); }
+    if (!HX && next && i < N - 1){
       const t = `המשך · ${STEPS[i + 1]} ←`;
       if (next.textContent !== t) next.textContent = t;
     }
@@ -183,7 +184,7 @@ function syncSteps(){
       save.type = "button"; save.className = "btn v2-save"; save.textContent = "שמירת קובץ תיק";
       save.addEventListener("click", () => { const b = ed.querySelector("[data-act=export]"); if (b) b.click(); });
       pdf = document.createElement("button");
-      pdf.type = "button"; pdf.className = "btn v2-pdf"; pdf.textContent = "הפקת PDF ←";
+      pdf.type = "button"; pdf.className = "btn v2-pdf"; pdf.textContent = HX ? "הפקת PDF" : "הפקת PDF ←";
       pdf.addEventListener("click", () => { const b = ed.querySelector("[data-act=preview]"); if (b) b.click(); });
       nav.append(save, pdf);
     }
@@ -192,6 +193,7 @@ function syncSteps(){
     if (nav.classList.contains("v2-last") !== last) nav.classList.toggle("v2-last", last);
   }
   dressForm(i);
+  if (HX) window.hxDress(i);
 }
 
 /* =====================================================================
@@ -213,7 +215,7 @@ function dressForm(i){
   if (hint.textContent !== t) hint.textContent = t;
   const ss = secs();
   // ב: goals numbered 01, 02, 03
-  ed.querySelectorAll(".goal-row .num").forEach(n => { const v = String(n.textContent).trim(); if (/^\d$/.test(v)) n.textContent = v.padStart(2, "0"); });
+  ed.querySelectorAll(".goal-row .num").forEach(n => { const v = String(n.textContent).trim(); if (!HX && /^\d$/.test(v)) n.textContent = v.padStart(2, "0"); });
   // the step list marks "filled" from text fields only, so the elements (chosen with buttons) never counted; here they do
   elementsDone();
   // ו: the elements wheel
