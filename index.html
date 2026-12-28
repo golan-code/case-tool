@@ -428,7 +428,8 @@ details.lab-conv summary{cursor:pointer;font-weight:700;color:var(--green)}
 .welcome .w-adm{font-size:12.5px;color:var(--muted)}
 .welcome .w-org{margin:-4px 0 0;font-size:13px;font-weight:700;color:var(--green);letter-spacing:.02em}
 @media print{.welcome{display:none !important}}
-@page{size:A4;margin:13mm 14mm}
+/* a box of our own at the bottom replaces the browser's footer there (Chrome/Edge 131+): the site address goes, so the page number is printed here instead */
+@page{size:A4;margin:13mm 14mm;@bottom-left{content:" "}@bottom-right{content:counter(page) "/" counter(pages);font:7pt Arial,sans-serif;color:#333}}
 @media print{
   html,body{background:#fff}
   .app-header,#home,#edit,.preview-bar,.pv-bk,.app-footer{display:none !important}
