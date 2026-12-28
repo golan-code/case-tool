@@ -17,12 +17,17 @@ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigato
 // old design was removed (Dec 15 2026); an old "v1" flag left on a device is wiped here.
 (function(){var on=true;try{localStorage.removeItem("case-tool-ui");}catch(e){}
 if(on){document.documentElement.setAttribute("data-ui","v2");document.write('<link rel="stylesheet" href="ui-v2.css?v=7">');}
+// the herbs-app look (look-herbs/), a trial for the admin alone: the button in the ⋯ menu, shown only to the admin, writes
+// the admin's own email here. It loads only while that same email is the one signed in on this device.
+var look="";try{look=localStorage.getItem("case-tool-look")||"";if(look!==(localStorage.getItem("case-tool-allowed")||""))look="";}catch(e){look="";}
+window.caseLook=look;
+if(look){document.documentElement.setAttribute("data-look","herbs");document.write('<link rel="stylesheet" href="look-herbs/herbs.css?v=1">');}
 window.isV2=function(){return document.documentElement.getAttribute("data-ui")==="v2";};})();
 </script>
 <script>// display mode (day / night / automatic), saved per device; set before the page paints
 (function(){var m="auto";try{m=localStorage.getItem("case-tool-theme")||"auto";}catch(e){}
 var q=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)");
-function apply(){var d=m==="dark"||(m==="auto"&&q&&q.matches);var r=document.documentElement;var v2=r.getAttribute("data-ui")==="v2";
+function apply(){var d=!window.caseLook&&(m==="dark"||(m==="auto"&&q&&q.matches));var r=document.documentElement;var v2=r.getAttribute("data-ui")==="v2";
 if(v2)r.setAttribute("data-theme",d?"night":"day");else if(d)r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");r.setAttribute("data-mode",m);
 var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",v2?(d?"#0E1F17":"#F2EAD6"):d?"#16291f":"#1f5a3d");}
 window.caseTheme={get:function(){return m},set:function(v){m=v;try{localStorage.setItem("case-tool-theme",v);}catch(e){}apply();}};
@@ -1051,12 +1056,28 @@ html[data-theme="dark"] .paper{color-scheme:light;--green:#1f5a3d;--green-soft:#
     },function(){return false;}); }catch(e){ return Promise.resolve(false); }
   }
   function signedIn(email){
+    if(window.caseLook&&window.caseLook!==email){ location.reload(); return; }   // someone else signed in: the regular design
     isAdmin(email).then(function(a){
       more.hidden=false;
-      if(a) return;
+      if(a){ lookButton(email); return; }
       // not the admin: no admin items in the menu
       var ad=$("mnAdmin"); if(ad){ ad.hidden=true; ad.style.display="none"; }
     });
+  }
+  // the admin's switch between the current design and the herbs-app look; nobody else gets the button
+  function lookButton(email){
+    if(!window.isV2()||$("mnLook")) return;
+    var saved=""; try{ saved=localStorage.getItem("case-tool-look")||""; }catch(e){}
+    if(saved===email&&!window.caseLook){ location.reload(); return; }   // signed in again on this device: back to the chosen look
+    var b=document.createElement("button"); b.type="button"; b.className="sys-opt"; b.id="mnLook";
+    b.innerHTML='<span class="ico" aria-hidden="true">🎨</span><span class="t"></span>';
+    b.lastChild.textContent=window.caseLook?"חזרה לעיצוב הישן":"מעבר לעיצוב החדש";
+    b.addEventListener("click",function(){
+      try{ if(window.caseLook) localStorage.removeItem("case-tool-look"); else localStorage.setItem("case-tool-look",email); }catch(e){}
+      close(); Promise.resolve(window.caseFlush&&window.caseFlush()).then(function(){ location.reload(); },function(){ location.reload(); });
+    });
+    $("mnMode").before(b);
+    if(window.caseLook) $("mnMode").hidden=true,$("mnMode").style.display="none";   // the new look has a day version only
   }
   if(!(window.isV2&&window.isV2())) menu.querySelectorAll(".v2-only").forEach(function(el){el.hidden=true;el.style.display="none";});
   if(window.CASE_USER) signedIn(window.CASE_USER);
@@ -3798,6 +3819,7 @@ if (window.CASE_USER) start(window.CASE_USER);
 window.addEventListener("case-user", e => start(e.detail));
 // the new design (ui-v2.js, admin-only trial) reads the cases list through this. Its only write is the elements
 // wheel, which saves the same field the same way as the pick wheel above (wheelClose).
+window.caseFlush = () => cur ? flush() : null;
 window.caseApp = {
   DB,
   setElement(key, v){
@@ -3999,6 +4021,6 @@ html.kb .modal,html.kb .welcome{padding-bottom:calc(24px + var(--kb, 0px))}
   document.addEventListener("input", e => { if (e.target === document.activeElement && isField(e.target)) later(); });
 })();
 </script>
-<script>if (window.isV2 && window.isV2()) document.write('<script src="ui-v2.js?v=4"><\/script>');</script>
+<script>if (window.isV2 && window.isV2()) document.write((window.caseLook ? '<script src="look-herbs/herbs.js?v=1"><\/script>' : '') + '<script src="ui-v2.js?v=5"><\/script>');</script>
 </body>
 </html>
